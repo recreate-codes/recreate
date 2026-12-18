@@ -14,7 +14,7 @@ cd "$work"
 
 for lang in ${LANGS:-python go node}; do
   echo "=== $lang"
-  "$cli" init kv "$lang"
+  "$cli" init kv --language "$lang"
   cd "recreate-kv-$lang"
   if "$cli" test >/dev/null 2>&1; then
     echo "FAIL: the untouched $lang template passed stage 1"; exit 1

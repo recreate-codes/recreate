@@ -18,10 +18,13 @@ for challenge_dir in challenges/*/; do
       -o "dist/tester-$c-linux-$arch" "./challenges/$c/tester"
   done
   go run "./challenges/$c/tester" --list-json > "dist/stages-$c.json"
+  langs=""
   for lang_dir in "$challenge_dir"templates/*/; do
     lang=$(basename "$lang_dir")
     tar -czf "dist/template-$c-$lang.tar.gz" -C "$lang_dir" .
+    langs="$langs${langs:+,}\"$lang\""
   done
+  echo "[$langs]" > "dist/languages-$c.json"
 done
 
 LDFLAGS="-s -w -X main.version=$VERSION -X main.repo=$REPO -X main.siteURL=$SITE_URL"
