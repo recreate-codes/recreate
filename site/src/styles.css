@@ -147,3 +147,17 @@ ol.stages li::before { content: counter(s) "."; color: var(--muted); display: in
   .section { padding: 64px 0; } .section-title, .final-box h2 { font-size: 30px; }
   .feature { padding: 24px; } .final-box { padding: 40px 24px; }
 }
+
+/* Pricing */
+.plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px; align-items: stretch; }
+.plan { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 28px 24px; display: flex; flex-direction: column; }
+.plan-featured { border-color: var(--button); box-shadow: 0 0 0 1px var(--button), 0 24px 60px rgba(47, 111, 222, 0.18); }
+.plan h3 { margin: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.plan-tag { font-family: var(--mono); font-size: 11px; font-weight: 600; color: var(--accent-2); background: var(--note); border-radius: 99px; padding: 2px 8px; }
+.price { margin: 16px 0 4px; font-family: var(--display); font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+.price span { font-family: var(--sans); font-size: 15px; font-weight: 400; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.plan-note { margin: 0 0 20px; font-size: 14px; color: var(--muted); min-height: 3.2em; }
+.plan .btn { justify-content: center; }
+.plan ul { list-style: none; margin: 24px 0 0; padding: 20px 0 0; border-top: 1px solid var(--line); display: grid; gap: 10px; font-size: 14px; color: var(--soft); }
+.plan li { display: flex; gap: 10px; align-items: flex-start; }
+.tick { flex: none; margin-top: 3px; color: var(--ok); }
