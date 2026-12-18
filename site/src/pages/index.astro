@@ -1,0 +1,28 @@
+---
+import { getCollection } from "astro:content";
+import Base from "../layouts/Base.astro";
+const challenges = await getCollection("challenges");
+const stages = await getCollection("stages");
+const count = (id: string) => stages.filter((s) => s.id.startsWith(`${id}/`)).length;
+---
+<Base>
+  <h1>Learn how software works by building it yourself.</h1>
+  <p class="muted">
+    Pick a system, write it from scratch in your language, one small stage at a time.
+    Tests run on your own computer in seconds. Free, no account needed.
+  </p>
+  <h2>Challenges</h2>
+  {challenges.map((c) => (
+    <a class="card" href={`/${c.id.split("/")[0]}`}>
+      <h3>{c.data.title}</h3>
+      <div>{c.data.summary}</div>
+      <div class="muted">{count(c.id.split("/")[0])} stages · {c.data.difficulty} · {c.data.languages.join(", ")}</div>
+    </a>
+  ))}
+  <h2>How it works</h2>
+  <ol>
+    <li><a href="/install">Install</a> Docker and the <code>recreate</code> command.</li>
+    <li>Run <code>recreate init kv python</code> to get a project folder with its own git repo.</li>
+    <li>Read a stage, write the code, run <code>recreate test</code>. Pass it and the next stage unlocks.</li>
+  </ol>
+</Base>

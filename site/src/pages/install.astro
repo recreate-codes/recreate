@@ -1,0 +1,26 @@
+---
+import Base from "../layouts/Base.astro";
+const repo = import.meta.env.PUBLIC_REPO ?? "OWNER/recreate";
+---
+<Base title="Install">
+  <h1>Install</h1>
+  <p>You need two things: Docker, which runs your code and the tests, and the <code>recreate</code> command.</p>
+  <h2>1. Docker</h2>
+  <p>
+    Install <a href="https://docs.docker.com/get-started/get-docker/">Docker Desktop</a> on macOS or Windows,
+    or Docker Engine on Linux, and start it. You never type Docker commands yourself; <code>recreate</code> does that.
+  </p>
+  <h2>2. The recreate command</h2>
+  <p>macOS and Linux:</p>
+  <pre><code>curl -fsSL {Astro.site ? new URL("/install.sh", Astro.site).href : "/install.sh"} | sh</code></pre>
+  <p>
+    Windows: download <code>recreate-windows-amd64.exe</code> from the
+    <a href={`https://github.com/${repo}/releases/latest`}>latest release</a>, rename it to
+    <code>recreate.exe</code> and put it on your PATH.
+  </p>
+  <h2>3. Start a challenge</h2>
+  <pre><code>recreate init kv python
+cd recreate-kv-python
+recreate test</code></pre>
+  <p>Languages: <code>python</code>, <code>go</code>, <code>node</code>. You don't need them installed; Docker brings them.</p>
+</Base>

@@ -1,0 +1,18 @@
+{
+  "name": "recreate-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "deploy": "astro build && wrangler deploy"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^8.2.0",
+    "astro": "^7.5.2"
+  },
+  "devDependencies": {
+    "wrangler": "^4.176.0"
+  }
+}

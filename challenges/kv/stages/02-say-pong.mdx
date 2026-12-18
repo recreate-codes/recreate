@@ -1,0 +1,33 @@
+---
+title: Say pong
+order: 2
+slug: 02-say-pong
+---
+
+Clients check that a server is alive by sending `PING`. Your server answers `PONG`.
+
+## The protocol, briefly
+
+Clients send each command as a RESP **array of bulk strings**. `PING` arrives as these bytes:
+
+```
+*1\r\n$4\r\nPING\r\n
+```
+
+`*1` says the array has one element. `$4` says the next string is 4 bytes long. Every
+line ends with `\r\n`.
+
+The reply is a **simple string**: a `+`, the text, then `\r\n`.
+
+```
++PONG\r\n
+```
+
+## What to do
+
+Read the command from the connection and reply `+PONG\r\n`. For this stage it's fine to
+reply `PONG` to whatever arrives; you'll parse properly soon.
+
+## How it's tested
+
+The tester connects, sends `PING` once, and expects exactly `+PONG\r\n`.

@@ -1,0 +1,34 @@
+---
+title: Survive a restart
+order: 8
+slug: 08-survive-a-restart
+---
+
+Right now every key is lost when the server stops. Make the data durable.
+
+## What to do
+
+The tester now starts your server with a data directory:
+
+```
+./run.sh --dir /some/directory
+```
+
+When `--dir` is given:
+
+1. On start-up, read a log file in that directory (call it anything you like) and
+   replay it to rebuild the store.
+2. For every `SET` without `PX`, append a line to the log, and make sure it reaches the
+   disk **before** you reply `+OK`.
+
+The format of the log is up to you. One line per write, with keys and values escaped
+so spaces and newlines survive, works well.
+
+<Callout kind="warn">The tester stops your server without warning, so it gets no chance to clean up. Flush and sync the file after every write (`flush` plus `os.fsync` in Python, `Sync` in Go, `fs.fsyncSync` in Node).</Callout>
+
+## How it's tested
+
+The tester sets two keys, overwrites one of them, kills your server, starts it again
+with the same `--dir`, and expects `GET` to return the latest value of both keys.
+
+That's the last stage. You've built a working database server from a bare socket.

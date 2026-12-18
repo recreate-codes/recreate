@@ -1,0 +1,21 @@
+---
+title: Many clients
+order: 4
+slug: 04-many-clients
+---
+
+So far, one client at a time. A real server serves many at once.
+
+## What to do
+
+Handle each connection independently, so a slow or idle client never blocks the others.
+Common approaches:
+
+- a thread or goroutine per connection
+- an event loop (`asyncio` in Python, the built-in event loop in Node)
+
+## How it's tested
+
+The tester opens three connections, then sends `PING` on each in turn, twice round.
+A server that waits for the first client to finish never answers the second, and the
+test times out.
