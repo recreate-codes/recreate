@@ -1,6 +1,6 @@
 // Command recreate is the re:Create command-line tool.
 //
-//	recreate init <challenge> <language> [directory]
+//	recreate init <challenge> [--language <language>] [directory]
 //	recreate test
 package main
 
@@ -19,11 +19,12 @@ var (
 const usage = `re:Create — build real systems from scratch.
 
 Usage:
-  recreate init <challenge> <language> [directory]   start a new project
-  recreate test                                     test your code (run inside a project)
+  recreate init <challenge> [--language <lang>] [dir]   start a new project
+  recreate test                                        test your code (run inside a project)
 
 Example:
-  recreate init kv python
+  recreate init kv                    asks which language
+  recreate init kv --language python
   cd recreate-kv-python
   recreate test
 `

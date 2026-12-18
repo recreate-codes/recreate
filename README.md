@@ -14,7 +14,7 @@ own computer, in Docker, driven by the `recreate` CLI.
 | CLI | `cli/` (Go) | GitHub Releases |
 | Language toolchains | each template's `Dockerfile` | Docker Hub official images |
 
-`recreate init kv python` downloads the template, tester and stage list from the
+`recreate init kv` asks for a language (or takes `--language python`), downloads the template, tester and stage list from the
 latest release, creates `recreate-kv-python/`, and makes the first git commit.
 `recreate test` builds the project's `Dockerfile`, runs the tester in a container
 with no network, and unlocks the next stage when every stage so far passes.
@@ -35,7 +35,7 @@ Try the CLI against your local build:
 
 ```sh
 export RECREATE_RELEASE_URL="file://$PWD/dist"
-./dist/recreate-$(go env GOOS)-$(go env GOARCH) init kv python /tmp/try-kv
+./dist/recreate-$(go env GOOS)-$(go env GOARCH) init kv --language python /tmp/try-kv
 ```
 
 ## Release and deploy

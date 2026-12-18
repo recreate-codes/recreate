@@ -2,7 +2,9 @@ package main
 
 import (
 	"archive/tar"
+	"bufio"
 	"compress/gzip"
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,19 +17,46 @@ import (
 )
 
 func runInit(args []string) error {
-	if len(args) < 2 {
-		return fmt.Errorf("usage: recreate init <challenge> <language> [directory]")
+	var challenge, language, dir string
+	for i := 0; i < len(args); i++ {
+		a := args[i]
+		switch {
+		case a == "--language" || a == "-l":
+			if i+1 >= len(args) {
+				return fmt.Errorf("%s needs a value, like %s go", a, a)
+			}
+			i++
+			language = args[i]
+		case strings.HasPrefix(a, "--language="):
+			language = strings.TrimPrefix(a, "--language=")
+		case strings.HasPrefix(a, "-"):
+			return fmt.Errorf("unknown flag %s\nusage: %s", a, initUsage)
+		case challenge == "":
+			challenge = a
+		case dir == "":
+			dir = a
+		default:
+			return fmt.Errorf("too many arguments\nusage: %s", initUsage)
+		}
 	}
-	challenge, language := args[0], args[1]
-	dir := fmt.Sprintf("recreate-%s-%s", challenge, language)
-	if len(args) > 2 {
-		dir = args[2]
+	if challenge == "" {
+		return fmt.Errorf("usage: %s", initUsage)
+	}
+
+	base := releaseURL()
+	if language == "" {
+		var err error
+		if language, err = askLanguage(base, challenge); err != nil {
+			return err
+		}
+	}
+	if dir == "" {
+		dir = fmt.Sprintf("recreate-%s-%s", challenge, language)
 	}
 	if _, err := os.Stat(dir); err == nil {
 		return fmt.Errorf("%s already exists", dir)
 	}
 
-	base := releaseURL()
 	fmt.Printf("Downloading the %s starter code for %s...\n", language, challenge)
 	tmpl, err := download(fmt.Sprintf("%s/template-%s-%s.tar.gz", base, challenge, language))
 	if err != nil {
@@ -72,6 +101,45 @@ func runInit(args []string) error {
 	}
 	fmt.Printf("Next:\n  cd %s\n  recreate test\n", dir)
 	return nil
+}
+
+const initUsage = "recreate init <challenge> [--language <language>] [directory]"
+
+// askLanguage lists the challenge's languages and lets the learner pick one.
+func askLanguage(base, challenge string) (string, error) {
+	data, err := download(fmt.Sprintf("%s/languages-%s.json", base, challenge))
+	if err != nil {
+		return "", fmt.Errorf("could not find challenge %q: %v", challenge, err)
+	}
+	var langs []string
+	if err := json.Unmarshal(data, &langs); err != nil || len(langs) == 0 {
+		return "", fmt.Errorf("could not read the languages for %q", challenge)
+	}
+	if fi, err := os.Stdin.Stat(); err != nil || fi.Mode()&os.ModeCharDevice == 0 {
+		return "", fmt.Errorf("pick a language with --language (%s)", strings.Join(langs, ", "))
+	}
+	fmt.Println("Which language do you want to use?")
+	for i, l := range langs {
+		fmt.Printf("  %d) %s\n", i+1, l)
+	}
+	in := bufio.NewReader(os.Stdin)
+	for {
+		fmt.Printf("Pick 1-%d [1]: ", len(langs))
+		line, err := in.ReadString('\n')
+		line = strings.TrimSpace(line)
+		if line == "" && err == nil {
+			return langs[0], nil
+		}
+		for i, l := range langs {
+			if line == l || line == fmt.Sprint(i+1) {
+				return l, nil
+			}
+		}
+		if err != nil {
+			return "", fmt.Errorf("no language picked; pass one with --language")
+		}
+		fmt.Printf("%q isn't one of the choices.\n", line)
+	}
 }
 
 var httpClient = &http.Client{Timeout: 2 * time.Minute}
