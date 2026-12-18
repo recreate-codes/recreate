@@ -22,9 +22,10 @@ code, pre { font-family: var(--mono); }
        backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid #26251f; }
 .top-inner { max-width: 1160px; margin: 0 auto; padding: 0 24px; min-height: 72px;
              display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; }
-.logo { justify-self: start; font-family: var(--display); font-size: 28px; font-weight: 700;
+.logo { justify-self: start; display: inline-flex; align-items: center; gap: 12px; font-family: var(--display); font-size: 28px; font-weight: 700;
         color: var(--fg); text-decoration: none; letter-spacing: -0.02em; }
-.logo span { color: var(--accent); }
+.logo .colon { color: var(--accent); }
+.logo .mark { flex-shrink: 0; }
 .logo:hover { color: var(--fg); }
 .navpill { display: flex; gap: 4px; padding: 3px; font-size: 14px; border: 1px solid var(--line);
            border-radius: 99px; background: var(--card); }
