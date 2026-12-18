@@ -1,0 +1,33 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Callout from "../../components/Callout.astro";
+
+export async function getStaticPaths() {
+  const all = (await getCollection("stages")).sort((a, b) => a.data.order - b.data.order);
+  return all.map((entry) => {
+    const challenge = entry.id.split("/")[0];
+    const siblings = all.filter((s) => s.id.startsWith(`${challenge}/`));
+    const i = siblings.indexOf(entry);
+    return {
+      params: { challenge, stage: entry.data.slug },
+      props: { entry, prev: siblings[i - 1], next: siblings[i + 1], total: siblings.length },
+    };
+  });
+}
+const { entry, prev, next, total } = Astro.props;
+const { challenge } = Astro.params;
+const challengeEntry = (await getCollection("challenges")).find((c) => c.id.startsWith(`${challenge}/`));
+const { Content } = await render(entry);
+---
+<Base title={entry.data.title}>
+  <div class="crumb">
+    <a href="/">Challenges</a> / <a href={`/${challenge}`}>{challengeEntry?.data.title}</a> / Stage {entry.data.order} of {total}
+  </div>
+  <h1>{entry.data.title}</h1>
+  <Content components={{ Callout }} />
+  <nav class="pager">
+    {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
+    {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
+  </nav>
+</Base>

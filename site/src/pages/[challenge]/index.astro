@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from "astro:content";
+import Base from "../../layouts/Base.astro";
+import Callout from "../../components/Callout.astro";
+
+export async function getStaticPaths() {
+  const challenges = await getCollection("challenges");
+  return challenges.map((c) => ({ params: { challenge: c.id.split("/")[0] }, props: { entry: c } }));
+}
+const { entry } = Astro.props;
+const { challenge } = Astro.params;
+const stages = (await getCollection("stages"))
+  .filter((s) => s.id.startsWith(`${challenge}/`))
+  .sort((a, b) => a.data.order - b.data.order);
+const { Content } = await render(entry);
+---
+<Base title={entry.data.title}>
+  <div class="crumb"><a href="/">Challenges</a></div>
+  <h1>{entry.data.title}</h1>
+  <Content components={{ Callout }} />
+  <h2>Start</h2>
+  <pre><code>recreate init {challenge} python    # or: go, node
+cd recreate-{challenge}-python
+recreate test</code></pre>
+  <h2>Stages</h2>
+  <ol class="stages">
+    {stages.map((s) => <li><a href={`/${challenge}/${s.data.slug}`}>{s.data.title}</a></li>)}
+  </ol>
+</Base>

@@ -1,0 +1,9 @@
+{
+  // Serves the built site as Cloudflare Workers static assets. No Worker code runs.
+  "name": "recreate-site",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}

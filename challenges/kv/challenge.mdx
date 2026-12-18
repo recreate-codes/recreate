@@ -1,0 +1,16 @@
+---
+title: Build a key-value store server
+summary: Write an in-memory database server that real clients can talk to, from a bare socket to data that survives a restart.
+difficulty: medium
+languages: [python, go, node]
+---
+
+You'll build a small database server that keeps keys and values in memory and speaks
+RESP, the simple text protocol that `redis-cli` and many client libraries use. By the
+last stage it handles many clients at once, expires keys on time, and keeps its data
+when it is stopped without warning.
+
+Along the way you'll work with TCP sockets, parse a wire protocol, handle concurrency,
+and write an append-only log to disk.
+
+<Callout>Each stage builds on the one before. `recreate test` always reruns the stages you've already passed, so later changes can't quietly break earlier work.</Callout>

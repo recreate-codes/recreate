@@ -1,0 +1,29 @@
+name: Release
+# Push a tag like v0.1.0 to publish the CLI, testers, templates and stage list.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Build release files
+        run: ./scripts/package.sh
+        env:
+          VERSION: ${{ github.ref_name }}
+          REPO: ${{ github.repository }}
+          SITE_URL: ${{ vars.SITE_URL }}
+      - name: Check every language end to end
+        run: ./scripts/e2e.sh
+      - name: Publish the GitHub Release
+        run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
