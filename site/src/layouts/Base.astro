@@ -1,20 +1,40 @@
 ---
+import "@fontsource-variable/inter";
+import "@fontsource/space-grotesk/500.css";
+import "@fontsource/space-grotesk/700.css";
+import "@fontsource/jetbrains-mono/400.css";
+import "@fontsource/jetbrains-mono/600.css";
 import "../styles.css";
-const { title } = Astro.props;
+const { title, description, wide = false } = Astro.props;
+const desc = description ?? "Rebuild the software you rely on, from an empty file, in your own language. Free, and tested on your own machine.";
 ---
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{title ? `${title} · re:Create` : "re:Create"}</title>
+    <meta name="description" content={desc} />
+    <meta name="color-scheme" content="dark" />
+    <title>{title ? `${title} · re:Create` : "re:Create · Build real systems from scratch"}</title>
   </head>
   <body>
     <header class="top">
-      <a class="logo" href="/">re<span>:</span>Create</a>
-      <nav><a href="/install">Install</a></nav>
+      <div class="top-inner">
+        <a class="logo" href="/">re<span>:</span>Create</a>
+        <nav class="navpill" aria-label="Main">
+          <a href="/#challenges">Challenges</a>
+          <a href="/#how">How it works</a>
+          <a href="/#faq">FAQ</a>
+        </nav>
+        <a class="btn btn-light btn-sm" href="/#challenges">Start building</a>
+      </div>
     </header>
-    <main><slot /></main>
-    <footer>Build real systems from scratch. Free, and your code never leaves your computer.</footer>
+    {wide ? <slot /> : <main><slot /></main>}
+    <footer class="foot">
+      <div class="wrap foot-inner">
+        <span>re:Create · Build real systems from scratch.</span>
+        <span class="foot-links"><a href="/#challenges">Challenges</a><a href="/#how">How it works</a><a href="/#faq">FAQ</a></span>
+      </div>
+    </footer>
   </body>
 </html>

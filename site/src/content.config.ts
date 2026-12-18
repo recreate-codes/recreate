@@ -14,6 +14,11 @@ const challenges = defineCollection({
     summary: z.string(),
     difficulty: z.enum(["easy", "medium", "hard"]),
     languages: z.array(z.string()),
+    // Shown on the home page as "Build <system>" with <kind> under it.
+    system: z.string().optional(),
+    kind: z.string().optional(),
+    // A key of src/data/icons.ts.
+    icon: z.string().optional(),
   }),
 });
 
