@@ -5,6 +5,7 @@ import "@fontsource/space-grotesk/700.css";
 import "@fontsource/jetbrains-mono/400.css";
 import "@fontsource/jetbrains-mono/600.css";
 import "../styles.css";
+import Mark from "../components/Mark.astro";
 const { title, description, wide = false } = Astro.props;
 const desc = description ?? "Rebuild the software you rely on, from an empty file, in your own language. Free, and tested on your own machine.";
 ---
@@ -15,12 +16,13 @@ const desc = description ?? "Rebuild the software you rely on, from an empty fil
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={desc} />
     <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <title>{title ? `${title} · re:Create` : "re:Create · Build real systems from scratch"}</title>
   </head>
   <body>
     <header class="top">
       <div class="top-inner">
-        <a class="logo" href="/">re<span>:</span>Create</a>
+        <a class="logo" href="/" aria-label="re:Create home"><Mark size={36} /><span>re<span class="colon">:</span>Create</span></a>
         <nav class="navpill" aria-label="Main">
           <a href="/#challenges">Challenges</a>
           <a href="/#how">How it works</a>
