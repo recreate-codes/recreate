@@ -1,0 +1,11 @@
+---
+import { icons } from "../data/icons";
+const { name, size = 24 } = Astro.props;
+const icon = icons[name];
+---
+{icon && (
+  <svg role="img" aria-label={icon.title} viewBox="0 0 24 24" width={size} height={size} fill={icon.color}>
+    <title>{icon.title}</title>
+    <path d={icon.path} />
+  </svg>
+)}

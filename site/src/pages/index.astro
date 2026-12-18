@@ -1,28 +1,163 @@
 ---
 import { getCollection } from "astro:content";
 import Base from "../layouts/Base.astro";
+import Logo from "../components/Logo.astro";
+import { upcoming } from "../data/upcoming";
+
 const challenges = await getCollection("challenges");
-const stages = await getCollection("stages");
-const count = (id: string) => stages.filter((s) => s.id.startsWith(`${id}/`)).length;
+const allStages = await getCollection("stages");
+const live = challenges.map((c) => {
+  const id = c.id.split("/")[0];
+  const stages = allStages.filter((s) => s.id.startsWith(`${id}/`)).sort((a, b) => a.data.order - b.data.order);
+  return { id, data: c.data, stages };
+});
+const kv = live.find((c) => c.id === "kv") ?? live[0];
+const site = (Astro.site?.href ?? "/").replace(/\/$/, "");
+const installCmd = `curl -fsSL ${Astro.site ? new URL("/install.sh", Astro.site).href : "/install.sh"} | sh`;
+const unlocked = kv?.stages[2];
+
+// Logos floating around the hero.
+const floats = [
+  { icon: "redis", pos: "left:4%;top:110px", delay: 0 },
+  { icon: "kafka", pos: "left:9%;top:340px", delay: 1.2 },
+  { icon: "sqlite", pos: "left:5%;top:540px", delay: 2.1 },
+  { icon: "claude", pos: "right:4%;top:100px", delay: 1.6 },
+  { icon: "git", pos: "right:9%;top:340px", delay: 0.3 },
+  { icon: "fish", pos: "right:5%;top:560px", delay: 0.6 },
+];
 ---
-<Base>
-  <h1>Learn how software works by building it yourself.</h1>
-  <p class="muted">
-    Pick a system, write it from scratch in your language, one small stage at a time.
-    Tests run on your own computer in seconds. Free, no account needed.
-  </p>
-  <h2>Challenges</h2>
-  {challenges.map((c) => (
-    <a class="card" href={`/${c.id.split("/")[0]}`}>
-      <h3>{c.data.title}</h3>
-      <div>{c.data.summary}</div>
-      <div class="muted">{count(c.id.split("/")[0])} stages · {c.data.difficulty} · {c.data.languages.join(", ")}</div>
-    </a>
-  ))}
-  <h2>How it works</h2>
-  <ol>
-    <li><a href="/install">Install</a> Docker and the <code>recreate</code> command.</li>
-    <li>Run <code>recreate init kv python</code> to get a project folder with its own git repo.</li>
-    <li>Read a stage, write the code, run <code>recreate test</code>. Pass it and the next stage unlocks.</li>
-  </ol>
+<Base wide>
+  <section class="hero">
+    <div class="floats" aria-hidden="true">
+      {floats.map((f) => (
+        <div class="float" style={`${f.pos};animation-delay:-${f.delay}s`}><Logo name={f.icon} size={36} /></div>
+      ))}
+    </div>
+    <div class="wrap hero-inner">
+      {kv && <a class="badge" href={`/${kv.id}`}>NEW · Build {kv.data.system ?? kv.data.title} from scratch in {kv.stages.length} stages</a>}
+      <h1>Top engineers don't just use systems. <span>They build them.</span></h1>
+      <p class="lede">Rebuild the software you rely on, from an empty file, in your own language. One small stage at a time, tested on your own machine.</p>
+      <div class="ctas">
+        <a class="btn btn-blue" href="#challenges">Start building for free</a>
+        <a class="btn btn-ghost" href="#how">See how it works</a>
+      </div>
+      <p class="fineprint">Free forever · No account · {kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")}</p>
+      <div class="terminal" role="img" aria-label="A terminal running recreate init and recreate test">
+        <div class="terminal-bar"><span></span><span></span><span></span></div>
+<pre><span class="t-dim">$</span> recreate init kv
+Which language do you want to use?
+<span class="t-dim">  1) go  2) node  3) python</span>
+Pick 1-3 [1]: <span class="t-blue">3</span>
+Created recreate-kv-python/
+<span class="t-dim">$</span> cd recreate-kv-python && recreate test
+<span class="t-dim">[build] ok</span>
+[stage 1] connected to port 6379
+[stage 2] PING → +PONG
+<span class="t-ok">✓ All stages so far pass</span>
+
+{unlocked && <span class="t-blue">Stage 3 unlocked: {unlocked.data.title}</span>
+<span class="t-dim">  {site}/kv/{unlocked.data.slug}</span>}</pre>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="section band">
+    <div class="wrap">
+      <p class="eyebrow">HOW IT WORKS</p>
+      <h2 class="section-title">Three commands. That's the whole loop.</h2>
+      <div class="cols">
+        <div class="step">
+          <p class="num">01</p>
+          <h3>Install</h3>
+          <p>One small binary and Docker. Nothing to sign up for. <a href="/install">Details</a></p>
+          <code>{installCmd}</code>
+        </div>
+        <div class="step">
+          <p class="num">02</p>
+          <h3>Start a project</h3>
+          <p>You get a starter folder with its own git repo. The code is yours.</p>
+          <code>recreate init kv --language go</code>
+        </div>
+        <div class="step">
+          <p class="num">03</p>
+          <h3>Read, code, test</h3>
+          <p>Pass the stage and the next one unlocks. Earlier stages rerun every time.</p>
+          <code>recreate test</code>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="challenges" class="section">
+    <div class="wrap">
+      <p class="eyebrow">CHALLENGES</p>
+      <h2 class="section-title">Rebuild the tools you use every day.</h2>
+      {live.map((c) => (
+        <div class="feature">
+          <div>
+            <div class="chips">
+              <span class="chip chip-ok">Available now</span>
+              <span class="chip chip-blue">{c.data.difficulty[0].toUpperCase() + c.data.difficulty.slice(1)}</span>
+              <span class="chip">{c.stages.length} stages</span>
+              <span class="chip">{c.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(" · ")}</span>
+            </div>
+            <div class="system">
+              {c.data.icon && <span class="icon-box"><Logo name={c.data.icon} size={28} /></span>}
+              <h3>{c.data.system ? `Build ${c.data.system}` : c.data.title}{c.data.kind && <small>{c.data.kind}</small>}</h3>
+            </div>
+            <p>{c.data.summary}</p>
+            <a class="btn btn-blue" href={`/${c.id}`}>Start the challenge</a>
+          </div>
+          <ol class="stagelist">
+            {c.stages.map((s) => (
+              <li><span>{String(s.data.order).padStart(2, "0")}</span><a href={`/${c.id}/${s.data.slug}`}>{s.data.title}</a></li>
+            ))}
+          </ol>
+        </div>
+      ))}
+      <div class="soon-grid">
+        {upcoming.map((u) => (
+          <div class="soon">
+            <div class="soon-top"><span class="icon-box"><Logo name={u.icon} size={24} /></span><span class="soon-tag">SOON</span></div>
+            <h3>Build {u.system}<small>{u.kind}</small></h3>
+            <p>{u.about}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section why">
+    <div class="wrap">
+      <p class="eyebrow">WHY RE:CREATE</p>
+      <h2 class="section-title">You understand it once you've built it.</h2>
+      <div class="why-grid">
+        <div><h3>Small, real stages</h3><p>Each stage is one idea, with the protocol bytes spelled out. No video lectures, no fluff.</p></div>
+        <div><h3>Tests on your machine</h3><p>The tester runs in Docker with no network. Your code never leaves your computer.</p></div>
+        <div><h3>Your code, your repo</h3><p>Every project is a git repo you own. Push it, show it, keep it.</p></div>
+        <div><h3>Free and open</h3><p>No account and no paywall. The whole platform is open source.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="section">
+    <div class="wrap faq">
+      <p class="eyebrow">FAQ</p>
+      <h2 class="section-title">Questions</h2>
+      <details open><summary>Is it really free?</summary><p>Yes. Tests run on your computer, so there are no servers to pay for and nothing to sell.</p></details>
+      <details><summary>What do I need installed?</summary><p>Docker and the <code>recreate</code> command. Your language's toolchain runs inside Docker. See <a href="/install">Install</a>.</p></details>
+      <details><summary>Which languages can I use?</summary><p>{kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")} today. <code>recreate init</code> asks which one you want, or pass <code>--language</code>.</p></details>
+      <details><summary>Can I add a challenge?</summary><p>Yes. A challenge is MDX stages, a Go tester and starter templates. The README explains how.</p></details>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap">
+      <div class="final-box">
+        <h2>Stop reading about systems. Start building them.</h2>
+        <p>No sign-up. Start in your terminal.</p>
+        <code>recreate init kv</code>
+      </div>
+    </div>
+  </section>
 </Base>
