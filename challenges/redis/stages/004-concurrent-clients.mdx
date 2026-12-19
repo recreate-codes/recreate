@@ -1,0 +1,27 @@
+---
+title: Handle concurrent clients
+order: 4
+module: Base
+difficulty: medium
+slug: concurrent-clients
+---
+
+Real Redis serves thousands of clients at once. Yours needs to serve more than one.
+
+## What to do
+
+Handle each client independently, so a client that is connected but quiet doesn't stop
+the server answering anyone else. Pick what suits your language:
+
+- a thread or goroutine per connection,
+- an event loop (`select`, `epoll`, Node's `net` module, Python's `asyncio`).
+
+Real Redis uses a single-threaded event loop.
+
+## How it's tested
+
+The tester opens three connections and sends `PING` on them in turn, twice round:
+client 1, client 2, client 3, client 1, and so on. Every `PING` must get `+PONG`.
+
+Then client 1 disconnects, and clients 2 and 3 send one more `PING` each. A client
+leaving must not break the others.

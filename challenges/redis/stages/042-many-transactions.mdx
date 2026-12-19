@@ -1,0 +1,18 @@
+---
+title: Many transactions at once
+order: 42
+module: Transactions
+difficulty: medium
+slug: many-transactions
+---
+
+Each connection has its own transaction. Several clients can queue commands at the same
+time, and commands from a client outside a transaction run straight away.
+
+## How it's tested
+
+1. Clients 1 and 2 both send `MULTI`.
+2. Client 1 queues `INCR k`, client 2 queues `INCR k`, client 1 queues another `INCR k`.
+3. Client 3, not in a transaction, sends `INCR k` and gets `:1` at once.
+4. Client 2 sends `EXEC` and gets `[2]`. Client 1 sends `EXEC` and gets `[3, 4]`.
+5. `GET k` is `"4"`.

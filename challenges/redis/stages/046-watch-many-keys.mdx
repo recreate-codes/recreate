@@ -1,0 +1,15 @@
+---
+title: Watch many keys
+order: 46
+module: Optimistic locking
+difficulty: medium
+slug: watch-many-keys
+---
+
+`WATCH` can take several keys at once. A change to any one of them aborts the
+transaction, even if the transaction doesn't touch that key.
+
+## How it's tested
+
+Client 1 sets `a` and `b` and sends `WATCH a b`. Client 2 sends `INCR b`. Client 1's
+transaction setting `a` must abort with `*-1\r\n`, and `a` keeps its old value.

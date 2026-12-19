@@ -1,0 +1,15 @@
+---
+title: Create the append-only directory
+order: 99
+module: AOF persistence
+difficulty: easy
+slug: aof-directory
+---
+
+With `appendonly` set to `yes`, the server keeps its AOF files in the directory
+`<dir>/<appenddirname>`. Create it at start-up, if it doesn't exist yet.
+
+## How it's tested
+
+The tester starts your server with the AOF on, and as soon as the server accepts a
+connection, checks the directory exists.

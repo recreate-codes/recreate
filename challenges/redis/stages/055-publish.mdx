@@ -1,0 +1,16 @@
+---
+title: Publish a message
+order: 55
+module: "Pub/Sub"
+difficulty: easy
+slug: publish
+---
+
+`PUBLISH channel message` sends a message to a channel, and replies with the number of
+clients subscribed to it.
+
+## How it's tested
+
+Client 4 publishes to a channel with no subscribers and expects `:0`. Then clients 1 and
+2 subscribe to that channel and client 3 to a different one. Client 4 publishes again
+and expects `:2`. You don't need to deliver the message yet.

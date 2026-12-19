@@ -1,0 +1,23 @@
+---
+title: Subscribed mode
+order: 53
+module: "Pub/Sub"
+difficulty: medium
+slug: subscribed-mode
+---
+
+Once a connection subscribes to a channel, it's in **subscribed mode**. It's there to
+receive messages, so most commands are refused. Only these are allowed: `SUBSCRIBE`,
+`UNSUBSCRIBE`, `PSUBSCRIBE`, `PUNSUBSCRIBE`, `PING`, `QUIT` and `RESET`.
+
+Anything else gets an error naming the command in lowercase:
+
+```
+-ERR Can't execute 'set': only (P|S)SUBSCRIBE / (P|S)UNSUBSCRIBE / PING / QUIT / RESET are allowed in this context\r\n
+```
+
+## How it's tested
+
+Client 1 subscribes, then sends `SET`, `GET` and `ECHO`. Each reply must be an error
+starting with `ERR Can't execute '<command>'`. Client 2, which hasn't subscribed, can
+still run `SET`.

@@ -1,0 +1,18 @@
+---
+title: Query from the start with -
+order: 25
+module: Streams
+difficulty: easy
+slug: xrange-minus
+---
+
+`-` as the start of an `XRANGE` means "from the very first entry".
+
+```
+> XRANGE sensors - 1-3
+```
+
+## How it's tested
+
+The tester adds the same five entries as before and checks `XRANGE <key> - 1-3` returns
+the first three.

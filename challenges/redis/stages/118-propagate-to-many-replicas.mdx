@@ -1,0 +1,14 @@
+---
+title: Send writes to many replicas
+order: 118
+module: Replication
+difficulty: medium
+slug: propagate-to-many-replicas
+---
+
+A master can have several replicas. Every write goes to all of them.
+
+## How it's tested
+
+Like the last stage, with three replicas connected. Each one must receive every write,
+in order.

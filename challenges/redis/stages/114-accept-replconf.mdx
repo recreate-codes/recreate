@@ -1,0 +1,17 @@
+---
+title: Accept REPLCONF
+order: 114
+module: Replication
+difficulty: medium
+slug: accept-replconf
+---
+
+Now switch sides: your server is the master and the tester connects as a replica.
+
+Answer `PING` with `+PONG` as usual, and both `REPLCONF` commands with `+OK`. You can
+ignore what they say for now.
+
+## How it's tested
+
+The tester starts your server on 6379 with no flags, connects, and sends `PING`, then
+`REPLCONF listening-port 6380`, then `REPLCONF capa psync2`, checking each reply.

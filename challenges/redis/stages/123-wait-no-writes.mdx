@@ -1,0 +1,17 @@
+---
+title: WAIT with no writes
+order: 123
+module: Replication
+difficulty: medium
+slug: wait-no-writes
+---
+
+If nothing has been written since the replicas connected, every replica is already up to
+date. `WAIT` replies at once with the number of connected replicas, even if that's more
+than `numreplicas`.
+
+## How it's tested
+
+Two to four replicas connect and finish the handshake. With no writes, the tester sends
+`WAIT <number of replicas> 2000` and then `WAIT 1 2000`, and expects each to reply with
+the number of replicas within a second.

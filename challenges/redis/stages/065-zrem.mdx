@@ -1,0 +1,15 @@
+---
+title: Remove a member
+order: 65
+module: Sorted sets
+difficulty: easy
+slug: zrem
+---
+
+`ZREM key member` removes a member and replies with how many were removed: `1`, or `0`
+if it wasn't there.
+
+## How it's tested
+
+The tester removes `grape` (`:1`), removes it again (`:0`), checks `ZCARD` and `ZRANGE
+0 -1` no longer include it, and removes from a key that doesn't exist (`:0`).

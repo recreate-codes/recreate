@@ -1,0 +1,36 @@
+---
+title: The SET and GET commands
+order: 6
+module: Base
+difficulty: medium
+slug: set-and-get
+---
+
+Now your server becomes a database. `SET` stores a value under a key and `GET` reads it.
+
+```
+> SET fruit mango
+OK
+> GET fruit
+"mango"
+> GET nothing-here
+(nil)
+```
+
+## Replies
+
+- `SET key value` replies with the simple string `+OK\r\n`. Setting a key that already
+  exists replaces its value.
+- `GET key` replies with the value as a bulk string, or with the **null bulk string**
+  `$-1\r\n` when the key doesn't exist.
+
+## What to do
+
+Keep a map from keys to values that every client shares. If your clients run on
+separate threads, protect it with a lock.
+
+## How it's tested
+
+The tester sets a key, reads it, overwrites it with `set` (lowercase), reads it again
+with `get`, and reads a key that was never set. Then a second client reads the same key,
+because data is shared by every client.

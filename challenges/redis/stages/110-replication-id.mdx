@@ -1,0 +1,23 @@
+---
+title: Replication ID and offset
+order: 110
+module: Replication
+difficulty: easy
+slug: replication-id
+---
+
+A master has a **replication ID**: a random string of 40 letters and digits, made at
+start-up. It also has a **replication offset**: the number of bytes of commands it has
+sent to replicas so far, which starts at 0.
+
+Add both to `INFO replication`:
+
+```
+role:master
+master_replid:8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb
+master_repl_offset:0
+```
+
+## How it's tested
+
+The tester checks `master_replid` is 40 letters and digits and `master_repl_offset` is 0.

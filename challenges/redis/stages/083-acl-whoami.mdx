@@ -1,0 +1,22 @@
+---
+title: Respond to ACL WHOAMI
+order: 83
+module: Authentication
+difficulty: easy
+slug: acl-whoami
+---
+
+Redis can require clients to log in. Each connection acts as a **user**, and every new
+connection starts as the user called `default`.
+
+`ACL WHOAMI` replies with the current connection's user name as a bulk string:
+
+```
+> ACL WHOAMI
+"default"
+```
+
+## How it's tested
+
+The tester sends `ACL WHOAMI` and expects `$7\r\ndefault\r\n`. Replying with a fixed
+`default` is fine for now.

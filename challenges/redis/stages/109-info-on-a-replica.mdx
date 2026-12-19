@@ -1,0 +1,24 @@
+---
+title: INFO on a replica
+order: 109
+module: Replication
+difficulty: medium
+slug: info-on-a-replica
+---
+
+A server becomes a replica when it's started with `--replicaof`, which gives its master's
+host and port as one argument:
+
+```
+./run.sh --port 6380 --replicaof "localhost 6379"
+```
+
+A replica's `INFO replication` says `role:slave`, the name Redis still uses there.
+
+## How it's tested
+
+The tester listens on port 6379 as a master and starts your server with the command
+above. It then connects to port 6380 and checks `INFO replication` has `role:slave`.
+
+The tester's master answers whatever your replica sends, so it doesn't matter yet whether
+your replica connects to it.

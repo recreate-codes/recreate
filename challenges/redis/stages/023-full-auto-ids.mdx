@@ -1,0 +1,30 @@
+---
+title: Fully generated IDs
+order: 23
+module: Streams
+difficulty: medium
+slug: full-auto-ids
+---
+
+With `*` as the ID, the server picks the whole thing.
+
+## The rule
+
+- The millisecond part is the current Unix time in milliseconds.
+- The sequence is 0, or the last sequence plus one if the last entry has the same
+  millisecond part.
+
+```
+> XADD s * reading 1
+"1734567890123-0"
+```
+
+## How it's tested
+
+The tester sends `XADD <key> * ...` three times in a row and checks that each reply:
+
+- looks like `<milliseconds>-<sequence>`,
+- has a time part within a second of the tester's own clock,
+- is greater than the ID before it.
+
+The first entry must have sequence 0.

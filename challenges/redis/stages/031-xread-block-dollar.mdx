@@ -1,0 +1,25 @@
+---
+title: Blocking reads for new entries with $
+order: 31
+module: Streams
+difficulty: medium
+slug: xread-block-dollar
+---
+
+A reader that only wants entries added from now on can use `$` as the ID. It means "the
+last ID in the stream at the moment this `XREAD` arrives".
+
+```
+> XREAD BLOCK 0 STREAMS sensors $
+```
+
+Work out what `$` stands for once, when the command arrives, not each time you look
+again. If the stream doesn't exist yet, `$` means `0-0`.
+
+## How it's tested
+
+1. Client 2 adds `0-1` and `0-2`.
+2. Client 1 sends `XREAD BLOCK 0 STREAMS <key> $`, which must not return the existing
+   entries: the tester checks there is no reply for 150 ms.
+3. Client 2 adds `0-3`. Client 1 must receive only that entry.
+4. Client 1 sends `XREAD BLOCK 100 STREAMS <key> $` and expects `*-1\r\n`.

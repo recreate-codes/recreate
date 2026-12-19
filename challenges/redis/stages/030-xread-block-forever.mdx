@@ -1,0 +1,15 @@
+---
+title: Blocking reads with no timeout
+order: 30
+module: Streams
+difficulty: medium
+slug: xread-block-forever
+---
+
+`BLOCK 0` means wait with no time limit.
+
+## How it's tested
+
+Client 2 adds `0-1`. Client 1 sends `XREAD BLOCK 0 STREAMS <key> 0-1`, and the tester
+checks it gets no reply for 500 ms. Then client 2 adds an entry, and client 1 must
+receive it.

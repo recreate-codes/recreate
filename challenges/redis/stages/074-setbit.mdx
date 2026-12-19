@@ -1,0 +1,26 @@
+---
+title: Set a bit
+order: 74
+module: Bitmaps
+difficulty: easy
+slug: setbit
+---
+
+A **bitmap** isn't a new type: it's a string that commands treat as a row of bits.
+`SETBIT key offset value` sets the bit at `offset` to 0 or 1, and replies with the bit's
+**old** value.
+
+```
+> SETBIT flags 3 1
+(integer) 0
+> SETBIT flags 3 0
+(integer) 1
+```
+
+Bit 0 is the **highest** bit of the first byte. So `SETBIT flags 1 1` on a new key makes
+the byte `01000000`. A new key starts with enough zero bytes to hold the offset.
+
+## How it's tested
+
+The tester sets bit 3 (old value 0), clears it again (old value 1), and sets bit 5 (old
+value 0).

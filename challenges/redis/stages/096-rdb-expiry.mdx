@@ -1,0 +1,29 @@
+---
+title: Read values with an expiry
+order: 96
+module: RDB persistence
+difficulty: medium
+slug: rdb-expiry
+---
+
+A key with an expiry has an extra field just before its type byte:
+
+| Opcode | Then | Meaning |
+| --- | --- | --- |
+| `FC` | 8 bytes, little-endian | expiry time as a Unix time in **milliseconds** |
+| `FD` | 4 bytes, little-endian | expiry time as a Unix time in **seconds** |
+
+```
+FC 15 72 E7 07 8F 01 00 00  00 03 66 6F 6F 03 62 61 72
+```
+
+That's the key `foo` with the value `bar`, expiring at the time `0x0000018F07E77215` ms.
+
+A key whose time has already passed must not be returned. You can skip it while loading,
+or let your normal expiry check drop it.
+
+## How it's tested
+
+The tester writes four keys: one expiring in an hour (milliseconds), one in an hour
+(seconds), and two that expired an hour ago (one of each). `GET` must return the first
+two and `$-1\r\n` for the others.

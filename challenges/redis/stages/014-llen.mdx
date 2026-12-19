@@ -1,0 +1,15 @@
+---
+title: List length
+order: 14
+module: Lists
+difficulty: easy
+slug: llen
+---
+
+`LLEN key` replies with the length of a list as an integer. A key that doesn't exist
+counts as an empty list, so its length is 0.
+
+## How it's tested
+
+The tester pushes between two and six elements, checks `LLEN`, then checks `LLEN` of a
+key that doesn't exist (`:0\r\n`).

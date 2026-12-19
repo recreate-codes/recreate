@@ -1,0 +1,25 @@
+---
+title: Subscribe to a channel
+order: 51
+module: "Pub/Sub"
+difficulty: easy
+slug: subscribe
+---
+
+Redis can also pass messages between clients. A client **subscribes** to a channel, and
+any message **published** to that channel is pushed to it. Channels are just names; they
+don't need to be created and they're separate from keys.
+
+`SUBSCRIBE channel` replies with a three-element array: the word `subscribe`, the
+channel, and how many channels this connection is now subscribed to.
+
+```
+> SUBSCRIBE news
+1) "subscribe"
+2) "news"
+3) (integer) 1
+```
+
+## How it's tested
+
+The tester subscribes to one channel and expects `["subscribe", <channel>, 1]`.

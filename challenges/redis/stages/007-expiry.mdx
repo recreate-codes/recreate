@@ -1,0 +1,37 @@
+---
+title: Expiry
+order: 7
+module: Base
+difficulty: medium
+slug: expiry
+---
+
+Redis can forget a key after a while. `SET` takes an optional `PX` argument: the key's
+time to live in milliseconds.
+
+```
+> SET session abc PX 100
+OK
+> GET session
+"abc"
+(100 ms later)
+> GET session
+(nil)
+```
+
+## What to do
+
+When `SET` has `PX <milliseconds>`, store the time the key expires along with the value.
+When `GET` finds a key whose time has passed, treat it as missing (and delete it).
+That's called *passive* expiry, and it's all this stage needs. The option name is
+case-insensitive.
+
+Redis also has `EX <seconds>`; supporting it is a good idea but not tested.
+
+## How it's tested
+
+The tester sets one key with `PX 100`, one with `px 10000` and one with no expiry. It
+reads the first right away, waits 150 ms, and expects:
+
+- the 100 ms key to be gone (`$-1\r\n`),
+- the 10 second key and the key with no expiry to still be there.

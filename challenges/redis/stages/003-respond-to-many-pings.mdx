@@ -1,0 +1,22 @@
+---
+title: Respond to many PINGs
+order: 3
+module: Base
+difficulty: easy
+slug: respond-to-many-pings
+---
+
+A client keeps its connection open and sends many commands down it, one after another.
+Your server has to keep answering on the same connection.
+
+## What to do
+
+Read from the connection in a loop. For each command, send one reply. Stop only when
+the client disconnects.
+
+<Callout>A single read doesn't always hold exactly one command. For now, it's enough to reply `+PONG\r\n` once per read. You'll parse commands properly in the ECHO stage.</Callout>
+
+## How it's tested
+
+The tester connects once and sends `PING` two to four times. It waits for each reply
+before sending the next, and expects `+PONG\r\n` every time.

@@ -1,0 +1,35 @@
+---
+title: Log a write
+order: 102
+module: AOF persistence
+difficulty: medium
+slug: aof-write-one
+---
+
+Time to log. After a write command such as `SET` succeeds, append it to the incremental
+file in RESP, exactly as a client would send it:
+
+```
+*3\r\n$3\r\nSET\r\n$3\r\nfoo\r\n$3\r\nbar\r\n
+```
+
+## Which file?
+
+Read the manifest at start-up and use the file named on its `type i` line. If there is
+no manifest yet, create the file and the manifest as in the last stages.
+
+## appendfsync always
+
+With `appendfsync always`, the command must be **on disk** before you reply. Flush and
+sync the file after each write (`os.fsync` in Python, `File.Sync` in Go,
+`fs.fsyncSync` in Node).
+
+## How it's tested
+
+Before starting your server, the tester writes a manifest whose `type i` line names a
+file with a different name than the default, and creates that file empty. It starts
+your server with `--appendfsync always`, sends one `SET`, and, as soon as `+OK` arrives,
+reads the file and expects exactly that command.
+
+Real Redis writes a `SELECT 0` command before the first write; the tester skips any
+`SELECT`, so you don't need one.

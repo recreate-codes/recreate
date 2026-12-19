@@ -1,0 +1,14 @@
+---
+title: Read many values
+order: 95
+module: RDB persistence
+difficulty: medium
+slug: rdb-read-many-values
+---
+
+Load every value as well. One of the values this time is 77 bytes long, which is too
+long for a 6-bit length: it uses the 14-bit form.
+
+## How it's tested
+
+The tester writes four keys and checks `GET` for each.

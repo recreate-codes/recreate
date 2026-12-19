@@ -1,0 +1,17 @@
+---
+title: Log only writes
+order: 104
+module: AOF persistence
+difficulty: medium
+slug: aof-only-writes
+---
+
+Only commands that change data belong in the AOF. Reads like `GET`, `LRANGE` and `TYPE`,
+and commands like `PING` and `ECHO`, must not be logged. Every write command counts,
+not just `SET`: `INCR`, `RPUSH` and the rest are writes too.
+
+## How it's tested
+
+The tester sends, in this order: `SET`, `GET`, `PING`, `INCR`, `ECHO`, `RPUSH` (with two
+elements), `LRANGE`, `TYPE`. The file must hold exactly the `SET`, `INCR` and `RPUSH`, in
+that order.

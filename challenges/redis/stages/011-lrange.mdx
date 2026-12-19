@@ -1,0 +1,42 @@
+---
+title: List elements (positive indexes)
+order: 11
+module: Lists
+difficulty: medium
+slug: lrange
+---
+
+`LRANGE key start stop` returns the elements from index `start` to index `stop`. Indexes
+start at 0, and **both ends are included**.
+
+```
+> RPUSH letters a b c d e
+(integer) 5
+> LRANGE letters 0 1
+1) "a"
+2) "b"
+> LRANGE letters 2 4
+1) "c"
+2) "d"
+3) "e"
+```
+
+The reply is a RESP **array** of bulk strings: `*`, the number of elements, `\r\n`, then
+each element.
+
+```
+*2\r\n$1\r\na\r\n$1\r\nb\r\n
+```
+
+## The edge cases
+
+- If `stop` is past the end, treat it as the last index.
+- If `start` is past the end, or `start` is greater than `stop`, the result is empty:
+  `*0\r\n`.
+- If the key doesn't exist, the result is empty too.
+
+## How it's tested
+
+The tester pushes five elements and checks these ranges: `0 1`, `2 4`, `1 1`, `0 100`,
+`3 1` and `7 9`. Then it asks for `0 1` of a key that doesn't exist. Every index in this
+stage is zero or more.

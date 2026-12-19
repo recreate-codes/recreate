@@ -1,0 +1,23 @@
+---
+title: Apply writes from the master
+order: 119
+module: Replication
+difficulty: hard
+slug: apply-replicated-writes
+---
+
+Back to the replica's side. After the handshake and the RDB file, the master's
+connection carries a stream of write commands. The replica runs them to keep its copy up
+to date.
+
+Unlike a client's commands, commands from the master get **no reply**. The master isn't
+waiting for one.
+
+<Callout>Several commands can arrive in one read, and the RDB file can arrive in the same read as the first command. Read the connection as a stream: keep what's left over after each command for the next one.</Callout>
+
+## How it's tested
+
+The tester's master completes the handshake, then sends `SET a 123`, `SET b 456`, `RPUSH
+list x y` and `SET a 789` together, in one write. It checks your replica sends nothing
+back for 300 ms (a `REPLCONF ACK` is allowed; you'll see why next). Then a client
+connects to the replica on port 6380 and checks `GET a`, `GET b` and `LRANGE list 0 -1`.

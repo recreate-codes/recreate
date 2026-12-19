@@ -1,0 +1,26 @@
+---
+title: List elements (negative indexes)
+order: 12
+module: Lists
+difficulty: medium
+slug: lrange-negative
+---
+
+`LRANGE` also takes negative indexes, which count from the end: `-1` is the last
+element, `-2` the one before it, and so on.
+
+```
+> LRANGE letters 0 -1      # the whole list
+> LRANGE letters -2 -1     # the last two
+```
+
+## What to do
+
+Before applying the rules from the last stage, turn each negative index into a positive
+one by adding the list's length. If `start` is still negative after that (it was further
+back than the first element), use 0.
+
+## How it's tested
+
+With a list of five elements, the tester checks `0 -1`, `-2 -1`, `0 -3`, `-100 1` and
+`-1 -2` (which is empty).

@@ -1,0 +1,24 @@
+---
+title: Send an empty RDB file
+order: 116
+module: Replication
+difficulty: medium
+slug: send-an-rdb
+---
+
+After `FULLRESYNC`, the master sends its data as an RDB file: `$<length>\r\n` followed by
+the file, **with no trailing `\r\n`**.
+
+You don't need to write RDB files from your own data for this challenge. Send an empty
+one. Here is a valid empty RDB file, in hex:
+
+```
+524544495330303131fa0972656469732d76657205372e322e30fa0a72656469732d62697473c040fa056374696d65c26d08bc65fa08757365642d6d656dc2b0c41000fa08616f662d62617365c000fff06e3bfec0ff5aa2
+```
+
+Decode it to bytes (it's 88 bytes long) and send those.
+
+## How it's tested
+
+The tester completes the handshake and expects an RDB file whose contents start with
+`REDIS`.

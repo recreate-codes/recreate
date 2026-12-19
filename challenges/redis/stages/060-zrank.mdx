@@ -1,0 +1,32 @@
+---
+title: A member's rank
+order: 60
+module: Sorted sets
+difficulty: medium
+slug: zrank
+---
+
+`ZRANK key member` replies with the member's position in the set, starting at 0 for the
+lowest score. If the member or the key doesn't exist, the reply is `$-1\r\n`.
+
+## Ties
+
+When two members have the same score, they're ordered by name, comparing bytes
+(so `"banana"` comes before `"orange"`).
+
+```
+> ZADD s 20 orange
+> ZADD s 0.25 kiwi
+> ZADD s 3.75 grape
+> ZADD s 20 banana
+> ZADD s -1 plum
+> ZRANK s orange
+(integer) 4
+> ZRANK s banana
+(integer) 3
+```
+
+## How it's tested
+
+The tester adds the five members above and checks the rank of four of them, then asks
+for a missing member and a missing key.

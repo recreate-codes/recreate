@@ -1,0 +1,21 @@
+---
+title: Append many elements
+order: 10
+module: Lists
+difficulty: easy
+slug: append-many-elements
+---
+
+`RPUSH` can take several elements at once. They are appended in the order given.
+
+```
+> RPUSH queue a b c
+(integer) 3
+> RPUSH queue d e
+(integer) 5
+```
+
+## How it's tested
+
+The tester pushes three elements in one command and expects `:3`, then two more and
+expects `:5`.

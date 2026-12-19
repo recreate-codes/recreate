@@ -1,0 +1,31 @@
+---
+title: Run a transaction
+order: 39
+module: Transactions
+difficulty: medium
+slug: run-a-transaction
+---
+
+Now make `EXEC` run the queued commands, in order, and reply with an array holding each
+command's reply.
+
+```
+> MULTI
+> SET a 6
+> INCR a
+> INCR b
+> GET b
+> EXEC
+1) OK
+2) (integer) 7
+3) (integer) 1
+4) "1"
+```
+
+Run them all as one step: no other client's command may run until the transaction is
+done.
+
+## How it's tested
+
+Client 1 runs the transaction above and expects `[+OK, :7, :1, "1"]`. Then client 2
+checks `GET a` is `"7"`.

@@ -1,0 +1,34 @@
+---
+title: RDB file settings
+order: 91
+module: RDB persistence
+difficulty: easy
+slug: rdb-config
+---
+
+Redis can save all its data to a file, the **RDB file**, and load it at start-up. Two
+settings say where the file is:
+
+- `dir`: the directory,
+- `dbfilename`: the file's name in it.
+
+Your server gets them as flags:
+
+```
+./run.sh --dir /tmp/redis-data --dbfilename dump.rdb
+```
+
+`CONFIG GET name` replies with an array of the setting's name and value:
+
+```
+> CONFIG GET dir
+1) "dir"
+2) "/tmp/redis-data"
+```
+
+## How it's tested
+
+The tester starts your server with a new, empty directory and a random file name, and
+checks `CONFIG GET dir` and `CONFIG GET dbfilename`. The file doesn't exist, so the
+server must start empty: `KEYS *` (which lists every key) must reply with an empty
+array. You'll need `KEYS *` from now on; supporting only the pattern `*` is enough.

@@ -1,0 +1,13 @@
+---
+title: List members with negative indexes
+order: 62
+module: Sorted sets
+difficulty: easy
+slug: zrange-negative
+---
+
+`ZRANGE` takes negative indexes too, counting from the end, exactly as `LRANGE` does.
+
+## How it's tested
+
+The tester checks `0 -1`, `-2 -1` and `-100 -4` on the five-member set.

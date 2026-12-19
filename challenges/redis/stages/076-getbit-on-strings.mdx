@@ -1,0 +1,26 @@
+---
+title: Read a string as bits
+order: 76
+module: Bitmaps
+difficulty: easy
+slug: getbit-on-strings
+---
+
+Since bitmaps are strings, `GETBIT` works on any string, including one made with `SET`.
+
+The letter `A` is the byte `0x41`, which is `01000001` in binary:
+
+```
+> SET letter A
+OK
+> GETBIT letter 1
+(integer) 1
+> GETBIT letter 7
+(integer) 1
+> GETBIT letter 0
+(integer) 0
+```
+
+## How it's tested
+
+The tester sets a key to `A` and reads all eight of its bits.

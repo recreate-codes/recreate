@@ -1,0 +1,16 @@
+---
+title: Replay a write
+order: 105
+module: AOF persistence
+difficulty: medium
+slug: aof-replay-one
+---
+
+Now the other half: at start-up, read the files named in the manifest and run every
+command in them, in order, before accepting clients. Don't reply to these commands, and
+don't log them again.
+
+## How it's tested
+
+The tester writes a manifest and an incremental file holding one `SET`, starts your
+server, and checks `GET` returns the value.

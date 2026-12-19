@@ -1,0 +1,16 @@
+---
+title: Store a location
+order: 68
+module: Geospatial
+difficulty: easy
+slug: store-a-location
+---
+
+Store each place as a member of a sorted set at the key. That means `ZRANGE`, `ZCARD`
+and the other sorted set commands work on it too. For now, use a score of 0; the next
+stage works out the real score.
+
+## How it's tested
+
+The tester adds three places with `GEOADD`, expects `ZCARD` to be 3, and expects `ZRANGE
+<key> 0 -1` to return the three names in any order.

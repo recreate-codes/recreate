@@ -1,0 +1,14 @@
+---
+title: Read a bit
+order: 75
+module: Bitmaps
+difficulty: easy
+slug: getbit
+---
+
+`GETBIT key offset` replies with the bit at `offset`: `0` or `1`. Bits past the end of
+the string, and bits of a missing key, are 0.
+
+## How it's tested
+
+The tester sets bit 2, then reads bits 2, 3 and 100, and bit 2 of a missing key.

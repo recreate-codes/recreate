@@ -1,0 +1,19 @@
+---
+title: PING while subscribed
+order: 54
+module: "Pub/Sub"
+difficulty: easy
+slug: ping-while-subscribed
+---
+
+`PING` works in subscribed mode, but the reply looks different: an array of `pong` and an
+empty bulk string.
+
+```
+*2\r\n$4\r\npong\r\n$0\r\n\r\n
+```
+
+## How it's tested
+
+Client 1 subscribes and sends `PING`, expecting `["pong", ""]`. Client 2 sends `PING` and
+still gets `+PONG`.

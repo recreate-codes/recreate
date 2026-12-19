@@ -1,0 +1,26 @@
+---
+title: "Handshake: REPLCONF"
+order: 112
+module: Replication
+difficulty: medium
+slug: handshake-replconf
+---
+
+Step two: after `+PONG`, the replica sends two `REPLCONF` commands, waiting for `+OK`
+after each.
+
+1. `REPLCONF listening-port <port>` tells the master the replica's own port.
+2. `REPLCONF capa psync2` says the replica understands the `PSYNC2` protocol, which the
+   next step uses.
+
+```
+*3\r\n$8\r\nREPLCONF\r\n$14\r\nlistening-port\r\n$4\r\n6380\r\n
+*3\r\n$8\r\nREPLCONF\r\n$4\r\ncapa\r\n$6\r\npsync2\r\n
+```
+
+## How it's tested
+
+The tester plays the master: it answers `PING` with `+PONG`, then expects `REPLCONF
+listening-port 6380` and answers `+OK`, then expects a `REPLCONF capa` command that
+includes `psync2` and answers `+OK`. (Real Redis sends `capa eof capa psync2`, which is
+also fine.)

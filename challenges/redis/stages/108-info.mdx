@@ -1,0 +1,22 @@
+---
+title: The INFO command
+order: 108
+module: Replication
+difficulty: easy
+slug: info
+---
+
+`INFO` reports on the server. `INFO replication` reports on replication, as a bulk string
+of `name:value` lines separated by `\r\n`. The first field to add is `role`, which is
+`master` for a server that isn't a replica.
+
+```
+> INFO replication
+# Replication
+role:master
+```
+
+## How it's tested
+
+The tester sends `INFO replication` and checks the reply has the line `role:master`. Other
+lines are allowed.

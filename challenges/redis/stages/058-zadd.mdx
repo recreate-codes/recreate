@@ -1,0 +1,24 @@
+---
+title: Create a sorted set
+order: 58
+module: Sorted sets
+difficulty: easy
+slug: zadd
+---
+
+A **sorted set** holds unique members, each with a number called its **score**. Members
+are kept in order of score. Leaderboards and priority queues are typical uses.
+
+`ZADD key score member` adds a member and replies with how many new members were added.
+
+```
+> ZADD leaders 1.5 kiwi
+(integer) 1
+```
+
+Scores are floating-point numbers.
+
+## How it's tested
+
+The tester adds one member to a new key and expects `:1`. `TYPE` should now say `zset`
+for a sorted set, though that isn't tested here.

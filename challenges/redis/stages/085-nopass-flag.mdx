@@ -1,0 +1,21 @@
+---
+title: The nopass flag
+order: 85
+module: Authentication
+difficulty: easy
+slug: nopass-flag
+---
+
+The `nopass` flag means a user needs no password: any password, or none, is accepted.
+The `default` user starts with `nopass`, which is why new connections are logged in
+without doing anything.
+
+```
+> ACL GETUSER default
+1) "flags"
+2) 1) "nopass"
+```
+
+## How it's tested
+
+The tester sends `ACL GETUSER default` and checks `flags` contains `nopass`.

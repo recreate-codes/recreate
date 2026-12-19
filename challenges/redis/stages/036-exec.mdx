@@ -1,0 +1,17 @@
+---
+title: The EXEC command
+order: 36
+module: Transactions
+difficulty: easy
+slug: exec
+---
+
+`EXEC` runs a transaction. Sent without a `MULTI` first, it's an error:
+
+```
+-ERR EXEC without MULTI\r\n
+```
+
+## How it's tested
+
+The tester sends `EXEC` on a new connection and expects that error.

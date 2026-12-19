@@ -1,0 +1,14 @@
+---
+title: Count members
+order: 63
+module: Sorted sets
+difficulty: easy
+slug: zcard
+---
+
+`ZCARD key` replies with the number of members. A missing key has 0.
+
+## How it's tested
+
+The tester adds five members and expects `:5`, updates one member's score and still
+expects `:5`, then checks a missing key.

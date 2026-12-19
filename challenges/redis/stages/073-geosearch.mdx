@@ -1,0 +1,30 @@
+---
+title: Search within a radius
+order: 73
+module: Geospatial
+difficulty: hard
+slug: geosearch
+---
+
+`GEOSEARCH` finds the places within a radius of a point.
+
+```
+> GEOSEARCH places FROMLONLAT 2.2944692 48.8584625 BYRADIUS 400 km
+1) "Paris"
+2) "London"
+```
+
+- `FROMLONLAT lon lat` gives the centre.
+- `BYRADIUS radius unit` gives the radius, in `m`, `km`, `mi` (1609.34 m) or `ft`
+  (0.3048 m).
+
+The reply is an array of the matching member names, in any order. A place matches if its
+distance from the centre, worked out as in `GEODIST`, is no more than the radius.
+
+<Callout>Checking every member is fine here. Real Redis only checks the geohash cells around the centre, which is why the scores were designed to keep nearby places close.</Callout>
+
+## How it's tested
+
+The tester adds eight cities, then runs six searches with different centres, radii and
+units, including one that should find nothing. Each reply must hold exactly the matching
+names.

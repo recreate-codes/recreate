@@ -1,0 +1,19 @@
+---
+title: Log in with AUTH
+order: 90
+module: Authentication
+difficulty: medium
+slug: log-in
+---
+
+A successful `AUTH` logs the connection in as that user for as long as it stays
+connected.
+
+## How it's tested
+
+Client 1 sets a password. Client 2 connects and:
+
+1. sends `PING` and gets a `NOAUTH` error,
+2. sends `AUTH` with a wrong password and gets `WRONGPASS`,
+3. sends `AUTH` with the right password and gets `+OK`,
+4. sends `PING` (`+PONG`) and `ACL WHOAMI` (`"default"`).

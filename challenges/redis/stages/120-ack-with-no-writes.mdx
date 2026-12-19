@@ -1,0 +1,28 @@
+---
+title: ACK with no writes
+order: 120
+module: Replication
+difficulty: medium
+slug: ack-with-no-writes
+---
+
+A master sometimes needs to know how far a replica has got. It sends:
+
+```
+REPLCONF GETACK *
+```
+
+The replica must answer this one, with:
+
+```
+REPLCONF ACK <offset>
+```
+
+as an array of bulk strings, where `<offset>` is the number of bytes of commands the
+replica has processed from the master since the RDB file, **not counting** this
+`GETACK`.
+
+## How it's tested
+
+Right after the RDB file, the tester's master sends `REPLCONF GETACK *` and expects
+`REPLCONF ACK 0`.

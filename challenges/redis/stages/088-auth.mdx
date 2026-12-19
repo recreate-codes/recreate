@@ -1,0 +1,20 @@
+---
+title: The AUTH command
+order: 88
+module: Authentication
+difficulty: medium
+slug: auth
+---
+
+`AUTH username password` logs a connection in. If the hash of the password matches one
+of the user's password hashes (or the user has `nopass`), reply `+OK`. Otherwise reply
+with:
+
+```
+-WRONGPASS invalid username-password pair or user is disabled.\r\n
+```
+
+## How it's tested
+
+The tester sets a password for `default`, sends `AUTH default` with a wrong password and
+expects an error starting with `WRONGPASS`, then sends the right one and expects `+OK`.

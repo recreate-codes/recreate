@@ -1,0 +1,27 @@
+---
+title: Bind to a port
+order: 1
+module: Base
+difficulty: easy
+slug: bind-to-a-port
+---
+
+Every Redis server starts the same way: it opens a TCP port and waits for clients.
+In this stage, start a TCP server on **port 6379**, the port Redis uses by default, and
+accept connections. You don't need to read or send anything yet.
+
+## What to do
+
+1. Create a TCP socket and bind it to port 6379 on all interfaces (`0.0.0.0`).
+2. Listen, and accept clients in a loop.
+3. Keep the program running.
+
+<Callout>Port 6379 is what `redis-cli` and client libraries connect to when you don't tell them otherwise, so real tools will find your server with no extra flags.</Callout>
+
+## How it's tested
+
+The tester starts your program with `./run.sh` and tries to connect to port 6379 every
+50 ms for up to 5 seconds. The stage passes as soon as a connection is accepted.
+
+If your program exits early, or nothing listens within 5 seconds, the test fails and
+says which one happened.

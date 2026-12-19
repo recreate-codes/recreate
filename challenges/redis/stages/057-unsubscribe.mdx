@@ -1,0 +1,28 @@
+---
+title: Unsubscribe
+order: 57
+module: "Pub/Sub"
+difficulty: medium
+slug: unsubscribe
+---
+
+`UNSUBSCRIBE channel` leaves a channel. The reply has the same shape as `SUBSCRIBE`'s,
+with the word `unsubscribe` and the number of channels still subscribed:
+
+```
+> UNSUBSCRIBE news
+1) "unsubscribe"
+2) "news"
+3) (integer) 1
+```
+
+Unsubscribing from a channel you're not on still gets that reply. When the count reaches
+0, the connection leaves subscribed mode and can run any command again.
+
+## How it's tested
+
+1. Client 1 subscribes to A and B. Client 2 subscribes to A.
+2. Client 1 unsubscribes from A (count 1), then from a channel it never joined (count
+   still 1).
+3. Client 3 publishes to A and gets `:1`. Client 2 receives the message; client 1 must not.
+4. Client 1 unsubscribes from B (count 0) and then `PING` must get `+PONG`.

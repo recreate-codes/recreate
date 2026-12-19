@@ -1,0 +1,24 @@
+---
+title: Add and update members
+order: 59
+module: Sorted sets
+difficulty: easy
+slug: zadd-members
+---
+
+Adding a member that's already in the set updates its score. That isn't a new member, so
+it doesn't count in the reply.
+
+```
+> ZADD leaders 20 kiwi
+(integer) 1
+> ZADD leaders 30.5 plum
+(integer) 1
+> ZADD leaders 10 kiwi      # kiwi's score changes to 10
+(integer) 0
+```
+
+## How it's tested
+
+The tester adds two members, updates the first one's score (expects `:0`), and adds a
+member with a negative score.

@@ -1,0 +1,16 @@
+---
+title: Create the append-only file
+order: 100
+module: AOF persistence
+difficulty: easy
+slug: aof-file
+---
+
+Redis writes commands to an **incremental** AOF file named
+`<appendfilename>.1.incr.aof`, inside the AOF directory. Create it, empty, at start-up.
+
+For `--appendfilename log.aof`, that's `log.aof.1.incr.aof`.
+
+## How it's tested
+
+The tester starts your server with the AOF on and checks the file exists and is empty.
