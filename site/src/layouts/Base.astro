@@ -7,7 +7,7 @@ import "@fontsource/jetbrains-mono/600.css";
 import "../styles.css";
 import Mark from "../components/Mark.astro";
 import { signInHref } from "../data/site";
-// app: the catalog, project and stage pages, which get a plain header with Sign in.
+// app: the catalog, project and stage pages, which get a header with no menu.
 const { title, description, wide = false, app = false } = Astro.props;
 const desc = description ?? "Rebuild the software you rely on, from an empty file, in your own language. Free, and tested on your own machine.";
 ---
@@ -35,7 +35,7 @@ const desc = description ?? "Rebuild the software you rely on, from an empty fil
               <a href="/#pricing">Pricing</a>
               <a href="/#faq">FAQ</a>
             </nav>
-            <a class="btn btn-light btn-sm" href="/catalog">Start building</a>
+            <a class="btn btn-light btn-sm" href={signInHref}>Sign in</a>
           </>
         )}
       </div>
