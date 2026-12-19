@@ -7,7 +7,7 @@ import (
 
 func main() {
 	fmt.Println("Server starting")
-	// Stage 1: open the door.
+	// Stage 1: bind to a port.
 	// 1. Listen on TCP port 6379 (net.Listen("tcp", "0.0.0.0:6379"))
 	// 2. Accept one client
 	// 3. Keep the process alive
