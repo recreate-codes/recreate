@@ -1,0 +1,14 @@
+---
+title: Forget watches after DISCARD
+order: 50
+module: Optimistic locking
+difficulty: easy
+slug: unwatch-on-discard
+---
+
+`DISCARD` also forgets the watched keys.
+
+## How it's tested
+
+Client 1 watches a key, sends `MULTI` and then `DISCARD`. Client 2 changes the key.
+Client 1's next transaction must succeed.

@@ -1,0 +1,26 @@
+---
+title: The INCR command
+order: 32
+module: Transactions
+difficulty: easy
+slug: incr
+---
+
+`INCR key` adds one to a number stored as a string, and replies with the new value as an
+integer.
+
+```
+> SET visits 41
+OK
+> INCR visits
+(integer) 42
+> GET visits
+"42"
+```
+
+The value stays a string; `GET` returns its new text.
+
+## How it's tested
+
+The tester sets a key to a random number, sends `INCR` twice, and checks the result with
+`GET`.

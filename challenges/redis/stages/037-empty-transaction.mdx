@@ -1,0 +1,29 @@
+---
+title: An empty transaction
+order: 37
+module: Transactions
+difficulty: easy
+slug: empty-transaction
+---
+
+A transaction with no commands is allowed. `EXEC` runs it and replies with an empty
+array, one result per command:
+
+```
+> MULTI
+OK
+> EXEC
+(empty array)
+```
+
+`EXEC` ends the transaction, so a second `EXEC` straight after is the `EXEC without
+MULTI` error again.
+
+## What to do
+
+Remember, per connection, whether it is inside a transaction.
+
+## How it's tested
+
+The tester sends `MULTI` then `EXEC` and expects `*0\r\n`, then `EXEC` again and expects
+the error.

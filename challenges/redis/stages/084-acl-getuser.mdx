@@ -1,0 +1,25 @@
+---
+title: Respond to ACL GETUSER
+order: 84
+module: Authentication
+difficulty: easy
+slug: acl-getuser
+---
+
+`ACL GETUSER name` describes a user. The reply is a flat array of property names and
+values: name, value, name, value...
+
+The first property is `flags`: an array of short words that describe the user. You'll
+add flags in the next stage; for now an empty array is fine.
+
+```
+> ACL GETUSER default
+1) "flags"
+2) (empty array)
+```
+
+## How it's tested
+
+The tester sends `ACL GETUSER default` and checks the reply is an array that contains
+the property `flags`, whose value is an array of bulk strings. Real Redis lists more
+properties than these, so extra ones are allowed.

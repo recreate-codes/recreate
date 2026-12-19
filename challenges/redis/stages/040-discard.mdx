@@ -1,0 +1,19 @@
+---
+title: The DISCARD command
+order: 40
+module: Transactions
+difficulty: easy
+slug: discard
+---
+
+`DISCARD` throws a transaction away: the queue is emptied, nothing runs, and the reply is
+`+OK`. Without a `MULTI` first, it's an error:
+
+```
+-ERR DISCARD without MULTI\r\n
+```
+
+## How it's tested
+
+The tester sends `MULTI`, queues a `SET`, sends `DISCARD` (expects `OK`), checks with
+`GET` that nothing was set, then sends `DISCARD` again and expects the error.

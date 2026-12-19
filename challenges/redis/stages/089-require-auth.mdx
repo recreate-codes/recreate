@@ -1,0 +1,27 @@
+---
+title: Require a password
+order: 89
+module: Authentication
+difficulty: medium
+slug: require-auth
+---
+
+Once `default` has a password, new connections are no longer logged in automatically.
+Until they log in, every command except `AUTH` fails with:
+
+```
+-NOAUTH Authentication required.\r\n
+```
+
+Connections that were already logged in when the password was set **stay** logged in.
+
+## What to do
+
+Track per connection whether it's logged in. A new connection starts logged in only if
+`default` has the `nopass` flag at that moment.
+
+## How it's tested
+
+Client 1 sets a password and then sends `ACL WHOAMI`, which still works. Client 2
+connects afterwards; its `ACL WHOAMI` and `GET` must both get errors starting with
+`NOAUTH`.

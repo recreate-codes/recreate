@@ -1,0 +1,28 @@
+---
+title: Validate coordinates
+order: 67
+module: Geospatial
+difficulty: medium
+slug: validate-coordinates
+---
+
+Redis only accepts coordinates on its map:
+
+- longitude from -180 to 180,
+- latitude from -85.05112878 to 85.05112878.
+
+Both limits are included. Latitude stops short of the poles because Redis uses the Web
+Mercator projection, the one web maps use, which can't show the poles.
+
+For anything outside, reply with an error. Real Redis says:
+
+```
+-ERR invalid longitude,latitude pair 200.000000,10.000000\r\n
+```
+
+## How it's tested
+
+The tester sends four bad pairs: longitudes `200` and `-180.5`, latitudes `86` and
+`-85.06`. Each reply must be an error starting with `ERR` that contains the word
+`longitude` or `latitude`, whichever is wrong. Then it adds places at `180,85.05112878`
+and `-180,-85.05112878`, which must succeed.

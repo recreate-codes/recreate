@@ -1,0 +1,38 @@
+---
+title: The ECHO command
+order: 5
+module: Base
+difficulty: medium
+slug: echo
+---
+
+Time to parse commands properly. `ECHO` sends back its argument.
+
+## The request
+
+`ECHO hey` arrives as an array of two bulk strings:
+
+```
+*2\r\n$4\r\nECHO\r\n$3\r\nhey\r\n
+```
+
+Read the `*` line to learn how many elements follow. For each element, read the `$`
+line to learn its length in bytes, then read exactly that many bytes plus the trailing
+`\r\n`. Don't split on spaces: an argument can contain spaces, or even `\r\n`.
+
+## The reply
+
+Send the argument back as a **bulk string**: `$`, the length in bytes, `\r\n`, the data,
+`\r\n`.
+
+```
+$3\r\nhey\r\n
+```
+
+Command names are case-insensitive, so `echo` and `ECHO` are the same command.
+
+## How it's tested
+
+The tester sends `ECHO` with one word, then `echo` (lowercase) with two words separated
+by a space, then `ECHO` with an empty string, which should come back as `$0\r\n\r\n`.
+Each reply is checked byte for byte.

@@ -1,0 +1,19 @@
+---
+title: INCR on a value that isn't a number
+order: 34
+module: Transactions
+difficulty: easy
+slug: incr-not-a-number
+---
+
+If the value isn't a whole number, `INCR` fails with this error and leaves the value
+alone:
+
+```
+-ERR value is not an integer or out of range\r\n
+```
+
+## How it's tested
+
+The tester sets a key to a word, sends `INCR`, and expects that error. Then it sets the
+key to `-5` to check the server still works.

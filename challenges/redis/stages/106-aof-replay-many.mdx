@@ -1,0 +1,18 @@
+---
+title: Replay many writes
+order: 106
+module: AOF persistence
+difficulty: medium
+slug: aof-replay-many
+---
+
+Replay every command in the file, and keep appending new writes to the same file after
+the replay.
+
+## How it's tested
+
+The tester writes a file holding `SET a`, `SET b`, `SET a` again, `INCR n` twice and an
+`RPUSH`. After start-up, `a` must have its second value, `b` its value, `n` must be
+`"2"` and the list must hold both elements. Then `INCR n` must reply `:3`.
+
+That's the last persistence stage: your data now survives a restart.

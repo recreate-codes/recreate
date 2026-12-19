@@ -1,0 +1,21 @@
+---
+title: List members
+order: 61
+module: Sorted sets
+difficulty: medium
+slug: zrange
+---
+
+`ZRANGE key start stop` lists members by rank, from `start` to `stop`, both included.
+The index rules are the same as `LRANGE`'s. Only member names are returned, not scores.
+
+```
+> ZRANGE s 0 1
+1) "plum"
+2) "kiwi"
+```
+
+## How it's tested
+
+With the same five members as the last stage, the tester checks `0 1`, `1 3`, `2 99`,
+`3 1` and `9 10`, then a key that doesn't exist (an empty array).

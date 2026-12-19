@@ -1,0 +1,46 @@
+---
+title: Read a key
+order: 92
+module: RDB persistence
+difficulty: hard
+slug: rdb-read-a-key
+---
+
+Now read the RDB file at start-up. It's a binary file. For this module you only need the
+parts for string keys.
+
+## The layout
+
+```
+52 45 44 49 53 30 30 31 31   "REDIS0011": magic string and version
+FA <name> <value>            metadata, any number of times
+FE 00                        start of database 0
+FB <size> <expires size>     how many keys, and how many have an expiry
+00 <key> <value>             a string key, once per key
+FF <8 bytes>                 end of file, then a checksum
+```
+
+## Lengths and strings
+
+Strings are written as a length then the bytes. The top two bits of the first byte say
+how the length is stored:
+
+| First byte | Length |
+| --- | --- |
+| `00xxxxxx` | the other 6 bits |
+| `01xxxxxx` + 1 byte | 14 bits, big-endian |
+| `10000000` + 4 bytes | 32 bits, big-endian |
+| `11xxxxxx` | not a length: an encoded value, see below |
+
+With `11`, the low 6 bits say what follows: `0` is an 8-bit integer, `1` a 16-bit and
+`2` a 32-bit integer, little-endian, which you turn into its decimal text. The metadata
+section uses this; for example `redis-bits` is stored as `C0 40`, the integer 64.
+
+The sizes after `FB` use the plain length format.
+
+<Callout>Look at the bytes the tester prints in its log: it writes the file in hex before starting your server.</Callout>
+
+## How it's tested
+
+The tester writes an RDB file with one key, starts your server with `--dir` and
+`--dbfilename`, and expects `KEYS *` to return that key.

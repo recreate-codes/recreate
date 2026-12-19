@@ -1,0 +1,28 @@
+---
+title: Prepend elements
+order: 13
+module: Lists
+difficulty: easy
+slug: lpush
+---
+
+`LPUSH` is the mirror of `RPUSH`: it inserts at the left-hand end, the start of the list.
+
+With several elements, each one is pushed in turn, so they end up in reverse order:
+
+```
+> LPUSH letters c
+(integer) 1
+> LPUSH letters b a
+(integer) 3
+> LRANGE letters 0 -1
+1) "a"
+2) "b"
+3) "c"
+```
+
+Like `RPUSH`, it creates the list if needed and replies with the new length.
+
+## How it's tested
+
+The tester runs the example above with random words and checks each reply.

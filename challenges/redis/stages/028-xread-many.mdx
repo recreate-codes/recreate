@@ -1,0 +1,22 @@
+---
+title: Read many streams with XREAD
+order: 28
+module: Streams
+difficulty: medium
+slug: xread-many
+---
+
+`XREAD` can read several streams at once. After `STREAMS` come all the keys, then all the
+IDs, in the same order:
+
+```
+XREAD STREAMS temps humidity 0-1 0-1
+```
+
+The reply has one element per stream, in the order the keys were given. A stream with
+nothing new after its ID is left out of the reply entirely.
+
+## How it's tested
+
+The tester creates two streams with two entries each and checks one `XREAD` where both
+streams have new entries, then one where only the second does.

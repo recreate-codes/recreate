@@ -1,0 +1,23 @@
+---
+title: Respond to GEOADD
+order: 66
+module: Geospatial
+difficulty: easy
+slug: geoadd
+---
+
+Redis can store places on a map and find what's near a point. Places live in a sorted
+set, so this module builds on the last one.
+
+`GEOADD key longitude latitude member` adds a place and replies with the number of new
+members, like `ZADD`. Note the order: **longitude first**.
+
+```
+> GEOADD places 2.2944692 48.8584625 Paris
+(integer) 1
+```
+
+## How it's tested
+
+The tester adds one place to a new key and expects `:1`. You can reply without storing
+anything yet.

@@ -1,0 +1,35 @@
+---
+title: Blocking reads
+order: 29
+module: Streams
+difficulty: hard
+slug: xread-block
+---
+
+`XREAD BLOCK <milliseconds>` waits for new entries when there are none yet.
+
+```
+client 1> XREAD BLOCK 1000 STREAMS sensors 0-1     # waits...
+client 2> XADD sensors 0-2 temperature 97
+client 1  1) 1) "sensors"                           # ...gets the new entry
+             2) 1) 1) "0-2"
+                   2) 1) "temperature"
+                      2) "97"
+```
+
+If there are already entries after the ID, `XREAD BLOCK` replies at once like a plain
+`XREAD`. If nothing arrives before the time is up, it replies with `*-1\r\n`.
+
+## What to do
+
+When there's nothing to return yet, keep the client waiting. Whenever an `XADD` happens,
+wake the waiting readers so they can look again. Make sure other clients keep being
+served while one is blocked.
+
+## How it's tested
+
+1. Client 2 adds `0-1`. Client 1 sends `XREAD BLOCK 1000 STREAMS <key> 0-1` and the tester
+   checks no reply arrives for 150 ms.
+2. Client 2 adds `0-2`, and client 1 must receive it.
+3. Client 1 sends `XREAD BLOCK 100 STREAMS <key> 0-2` and expects `*-1\r\n` after at
+   least 80 ms.

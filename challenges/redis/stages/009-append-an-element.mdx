@@ -1,0 +1,21 @@
+---
+title: Append an element
+order: 9
+module: Lists
+difficulty: easy
+slug: append-an-element
+---
+
+`RPUSH` on a list that already exists appends to it.
+
+```
+> RPUSH queue a
+(integer) 1
+> RPUSH queue b
+(integer) 2
+```
+
+## How it's tested
+
+The tester pushes three different elements to the same key, one at a time, and expects
+the replies `:1`, `:2` and `:3`.

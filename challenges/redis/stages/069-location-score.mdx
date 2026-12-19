@@ -1,0 +1,38 @@
+---
+title: Work out a location's score
+order: 69
+module: Geospatial
+difficulty: hard
+slug: location-score
+---
+
+Redis turns each place into a single number, a **geohash**, and uses it as the score.
+Places that are close together get close scores, which is what makes searching by area
+fast.
+
+## The algorithm
+
+1. Normalize each coordinate to the range 0 to 1:
+   `(latitude + 85.05112878) / 170.10225756` and `(longitude + 180) / 360`.
+2. Multiply each by 2 to the power 26 and keep the whole part. You have two 26-bit
+   numbers.
+3. Interleave their bits into one 52-bit number: bit `i` of the latitude goes to bit
+   `2i`, and bit `i` of the longitude goes to bit `2i + 1`.
+4. The result, as a number, is the score.
+
+For example, Paris at longitude `2.2944692`, latitude `48.8584625` gets the score
+`3663832614298053`.
+
+```
+> GEOADD places 2.2944692 48.8584625 Paris
+(integer) 1
+> ZSCORE places Paris
+"3663832614298053"
+```
+
+<Callout>The score fits in a double exactly, because it's under 2 to the power 53. When you print it, print it as a whole number, not in exponent form.</Callout>
+
+## How it's tested
+
+The tester adds four places from a list of world cities, checks each one's score with
+`ZSCORE`, and checks `ZRANGE 0 -1` returns them in score order.

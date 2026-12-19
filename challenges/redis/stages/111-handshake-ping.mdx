@@ -1,0 +1,26 @@
+---
+title: "Handshake: PING the master"
+order: 111
+module: Replication
+difficulty: medium
+slug: handshake-ping
+---
+
+When a replica starts, it connects to its master and runs a **handshake** of three steps.
+The first is to send `PING`, as an array of bulk strings like any command:
+
+```
+*1\r\n$4\r\nPING\r\n
+```
+
+and wait for `+PONG`.
+
+## What to do
+
+At start-up, when `--replicaof` is given, connect to the master's host and port and send
+`PING`. Keep serving your own clients on `--port` at the same time.
+
+## How it's tested
+
+The tester listens on port 6379, starts your server as a replica of `localhost 6379`,
+waits up to 3 seconds for the connection, and expects `PING` as the first command.

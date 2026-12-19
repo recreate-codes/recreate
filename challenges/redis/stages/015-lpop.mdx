@@ -1,0 +1,27 @@
+---
+title: Remove an element
+order: 15
+module: Lists
+difficulty: easy
+slug: lpop
+---
+
+`LPOP key` removes the first element of a list and replies with it as a bulk string.
+If the key doesn't exist, it replies with the null bulk string `$-1\r\n`.
+
+```
+> RPUSH letters a b c
+(integer) 3
+> LPOP letters
+"a"
+> LRANGE letters 0 -1
+1) "b"
+2) "c"
+```
+
+When the last element is removed, Redis deletes the key: an empty list never exists.
+
+## How it's tested
+
+The tester pushes three elements, pops one, checks what's left with `LRANGE`, then pops
+from a key that doesn't exist.

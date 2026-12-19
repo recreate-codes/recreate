@@ -1,0 +1,14 @@
+---
+title: Watch missing keys
+order: 47
+module: Optimistic locking
+difficulty: medium
+slug: watch-missing-keys
+---
+
+You can watch a key that doesn't exist yet. Creating it counts as a change.
+
+## How it's tested
+
+Client 1 watches a missing key. Client 2 creates it with `SET`. Client 1's transaction
+setting the same key must abort, and the key keeps client 2's value.

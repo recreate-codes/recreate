@@ -27,6 +27,7 @@ Needs Go 1.27.5+, Node 22+ and Docker.
 ```sh
 ./scripts/package.sh     # build everything a release needs into dist/
 ./scripts/e2e.sh         # init + test every reference solution through every stage
+./scripts/check-real-redis.sh   # run the redis tester against real Redis 8
 
 cd site && npm install && npm run dev   # the stage site on http://localhost:4321
 ```
@@ -52,4 +53,12 @@ export RECREATE_RELEASE_URL="file://$PWD/dist"
 1. `challenges/<id>/challenge.mdx` and `stages/NN-slug.mdx` (frontmatter: `title`, `order`, `slug`).
 2. A Go tester in `challenges/<id>/tester/` that runs stages 1..`RECREATE_STAGE` and
    supports `--list-json`. Stage slugs must match the MDX slugs.
-3. A template and a reference solution per language under `templates/` and `solutions/`.
+3. A template per language under `templates/`, and a reference solution under
+   `solutions/` for at least one language. `e2e.sh` checks every solution there is.
+
+## Challenges
+
+- `kv`: a small key-value server in 8 stages.
+- `redis`: the full Redis course in 13 modules and 124 stages, from `PING` to
+  replication. The tester passes against real Redis 8, and the Go solution passes every
+  stage. Set `RECREATE_ONLY=<n>` when running the redis tester to run just one stage.

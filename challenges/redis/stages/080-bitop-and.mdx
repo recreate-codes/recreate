@@ -1,0 +1,26 @@
+---
+title: AND two bitmaps
+order: 80
+module: Bitmaps
+difficulty: medium
+slug: bitop-and
+---
+
+`BITOP AND destkey key1 key2` combines two bitmaps with a bitwise AND and stores the
+result in `destkey`. It replies with the length of the result in bytes.
+
+```
+> SETBIT a 0 1
+> SETBIT a 4 1
+> SETBIT b 0 1
+> SETBIT b 6 1
+> BITOP AND dest a b
+(integer) 1
+> GETBIT dest 0
+(integer) 1
+```
+
+## How it's tested
+
+The tester runs the example above and checks bits 0, 4 and 6 of the result. Both
+sources are one byte long here.

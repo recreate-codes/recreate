@@ -1,0 +1,33 @@
+---
+title: WAIT for acknowledgements
+order: 124
+module: Replication
+difficulty: hard
+slug: wait-for-acks
+---
+
+Now the real thing. When `WAIT` needs confirmations:
+
+1. Note the master's current offset: the bytes of commands sent to replicas so far.
+2. Send `REPLCONF GETACK *` to every replica.
+3. Each replica answers `REPLCONF ACK <offset>`. A replica whose offset is at least the
+   one from step 1 has every write so far.
+4. Reply as soon as enough replicas have, or when the timeout ends, with how many have.
+
+<Callout>`REPLCONF ACK` arrives on the replica's own connection, as a command. It gets no reply. Count `GETACK` in the master's offset too, after step 1, since replicas count it.</Callout>
+
+## How it's tested
+
+Three replicas connect. Then, twice:
+
+1. A client sends a `SET` and then a `WAIT`.
+2. Each replica expects the `SET` and then `REPLCONF GETACK *`.
+3. Some replicas answer with `REPLCONF ACK` and their offset, the others stay quiet.
+
+The first time it's `WAIT 1 2000` and one replica answers: the reply must be `:1`, well
+before the timeout. The second time it's `WAIT 3 500` and two replicas answer: the reply
+must be `:2`, after the full 500 ms.
+
+That's the last stage. You've built a Redis server: lists, streams, transactions,
+pub/sub, sorted sets, geo search, bitmaps, users, two kinds of persistence and
+replication.

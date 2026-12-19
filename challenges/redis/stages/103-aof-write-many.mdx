@@ -1,0 +1,15 @@
+---
+title: Log many writes
+order: 103
+module: AOF persistence
+difficulty: easy
+slug: aof-write-many
+---
+
+Each write is appended after the last, with nothing in between. RESP's framing tells
+where one command ends and the next starts.
+
+## How it's tested
+
+The tester sends two `SET` commands, checking the file after each one: first it must hold
+the first command, then both, in order.

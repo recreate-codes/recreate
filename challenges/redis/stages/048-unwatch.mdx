@@ -1,0 +1,14 @@
+---
+title: The UNWATCH command
+order: 48
+module: Optimistic locking
+difficulty: easy
+slug: unwatch
+---
+
+`UNWATCH` forgets every key this connection watches, and replies `+OK`.
+
+## How it's tested
+
+Client 1 watches a key, then sends `UNWATCH`. Client 2 changes the key. Client 1's
+transaction must now succeed, because nothing is watched any more.

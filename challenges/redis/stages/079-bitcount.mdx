@@ -1,0 +1,29 @@
+---
+title: Count set bits
+order: 79
+module: Bitmaps
+difficulty: medium
+slug: bitcount
+---
+
+`BITCOUNT key` counts the bits set to 1. With `BITCOUNT key start end`, it counts only in
+the bytes from `start` to `end`, both included.
+
+- A missing key counts 0.
+- If `end` is past the end of the string, use the last byte.
+- If `start` is past the end, or greater than `end`, the count is 0.
+
+```
+> SETBIT k 1 1
+> SETBIT k 10 1
+> BITCOUNT k
+(integer) 2
+> BITCOUNT k 1 1
+(integer) 1
+```
+
+## How it's tested
+
+The tester sets bits 1, 10, 11 and 30, then checks the total and the ranges `0 0`,
+`1 1`, `0 1`, `1 100`, `2 1` and `9 10`. It also counts the bits of the string
+`foobar` (26) and of a missing key. Indexes in this stage are never negative.

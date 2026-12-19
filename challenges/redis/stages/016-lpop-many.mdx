@@ -1,0 +1,29 @@
+---
+title: Remove many elements
+order: 16
+module: Lists
+difficulty: medium
+slug: lpop-many
+---
+
+`LPOP` takes an optional count. With a count it removes up to that many elements and
+replies with an **array** of them, even if there's only one.
+
+```
+> RPUSH letters a b c d e
+(integer) 5
+> LPOP letters 2
+1) "a"
+2) "b"
+> LPOP letters 10
+1) "c"
+2) "d"
+3) "e"
+```
+
+Asking for more elements than the list holds pops whatever is there.
+
+## How it's tested
+
+The tester pushes five elements, pops two, checks the rest with `LRANGE`, pops ten (and
+gets the remaining three), and checks `LLEN` is now 0.

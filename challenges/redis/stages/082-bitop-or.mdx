@@ -1,0 +1,15 @@
+---
+title: OR bitmaps
+order: 82
+module: Bitmaps
+difficulty: easy
+slug: bitop-or
+---
+
+`BITOP OR` works like `AND`, but sets a bit if it's set in **any** source. It can take
+more than two keys.
+
+## How it's tested
+
+The tester ORs two one-byte bitmaps and checks four bits of the result. Then it ORs a
+two-byte bitmap, a one-byte bitmap and a missing key, expects `:2`, and checks three bits.

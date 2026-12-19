@@ -1,0 +1,15 @@
+---
+title: Forget watches after EXEC
+order: 49
+module: Optimistic locking
+difficulty: easy
+slug: unwatch-on-exec
+---
+
+`EXEC` always forgets the watched keys, whether the transaction ran or was aborted. A
+watch covers only the next transaction.
+
+## How it's tested
+
+Client 1 watches a key and runs a transaction that succeeds. Client 2 then changes the
+key. Client 1 runs another transaction, which must succeed too.

@@ -1,0 +1,14 @@
+---
+title: INCR on a missing key
+order: 33
+module: Transactions
+difficulty: easy
+slug: incr-missing
+---
+
+`INCR` on a key that doesn't exist treats it as 0, so the result is 1.
+
+## How it's tested
+
+The tester sends `INCR` twice to a new key, expects `:1` and `:2`, then checks `GET`
+returns `"2"`.

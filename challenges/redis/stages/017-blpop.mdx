@@ -1,0 +1,42 @@
+---
+title: Blocking pop
+order: 17
+module: Lists
+difficulty: hard
+slug: blpop
+---
+
+`BLPOP key timeout` is a blocking `LPOP`. If the list has an element, it pops it at
+once. If the list is empty, the client **waits** until another client pushes something.
+
+```
+client 1> BLPOP jobs 0          # waits...
+client 2> RPUSH jobs build
+(integer) 1
+client 1  1) "jobs"             # ...and now gets a reply
+          2) "build"
+```
+
+A timeout of `0` means wait for ever. The reply is a two-element array: the key, and the
+element that was popped.
+
+## Who goes first
+
+If several clients wait on the same list, the one that has waited **longest** gets the
+next element. Each element goes to exactly one client.
+
+<Callout>Notice that `RPUSH` still replies with the list's length after the push (`1`), even though the element is handed straight to the waiting client. After that, the list is empty again.</Callout>
+
+## What to do
+
+When `BLPOP` finds the list empty, park the client in a queue for that key instead of
+replying. When `RPUSH` or `LPUSH` adds elements, hand them to the waiting clients in
+order before anything else can see them.
+
+## How it's tested
+
+1. Client 1 sends `BLPOP <key> 0`. The tester checks no reply arrives for 100 ms.
+2. Client 2 sends the same command and gets no reply either.
+3. Client 3 pushes one element (`:1`). Client 1 must receive it.
+4. Client 2 must still be waiting. Client 3 pushes another element, which goes to client 2.
+5. `LLEN` is 0.

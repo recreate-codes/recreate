@@ -1,0 +1,34 @@
+---
+title: Respond to PING
+order: 2
+module: Base
+difficulty: easy
+slug: respond-to-ping
+---
+
+`PING` is the simplest Redis command: the server answers `PONG`. Clients use it to check
+the server is alive.
+
+## The protocol
+
+Redis clients and servers talk in **RESP**, the Redis serialization protocol. A client
+sends each command as an array of bulk strings, so `PING` arrives as:
+
+```
+*1\r\n$4\r\nPING\r\n
+```
+
+For this stage you can ignore what the client sends and always answer with the
+**simple string** `PONG`: a `+`, the text, and `\r\n`.
+
+```
++PONG\r\n
+```
+
+## What to do
+
+When a client connects, read from the connection and write `+PONG\r\n` back.
+
+## How it's tested
+
+The tester connects, sends `PING`, and expects exactly `+PONG\r\n`.

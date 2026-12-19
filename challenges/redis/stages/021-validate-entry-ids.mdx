@@ -1,0 +1,33 @@
+---
+title: Validate entry IDs
+order: 21
+module: Streams
+difficulty: medium
+slug: validate-entry-ids
+---
+
+IDs in a stream always increase. Every new ID must be greater than the last one in the
+stream: a larger millisecond part, or the same millisecond part and a larger sequence.
+
+## The errors
+
+If the new ID is equal to or smaller than the stream's last ID, reply with this simple
+error (a `-`, the message, `\r\n`):
+
+```
+-ERR The ID specified in XADD is equal or smaller than the target stream top item\r\n
+```
+
+The smallest ID allowed is `0-1`. For `0-0`, on any stream, new or not, reply with:
+
+```
+-ERR The ID specified in XADD must be greater than 0-0\r\n
+```
+
+A rejected `XADD` adds nothing.
+
+## How it's tested
+
+The tester adds `1-1` and `1-2`, then tries `1-2`, `0-3` and `1-1` and expects the first
+error each time. Then it tries `0-0` on that stream and on a new key, expecting the
+second error. Finally `2-0` must be accepted.

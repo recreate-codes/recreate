@@ -1,0 +1,33 @@
+---
+title: Create a list
+order: 8
+module: Lists
+difficulty: easy
+slug: create-a-list
+---
+
+Redis values aren't only strings. A **list** is an ordered sequence of strings, and
+`RPUSH` adds elements to the right-hand end, creating the list if needed.
+
+```
+> RPUSH queue first
+(integer) 1
+```
+
+## The reply
+
+`RPUSH` replies with the length of the list after the push, as a RESP **integer**: a `:`,
+the number, `\r\n`.
+
+```
+:1\r\n
+```
+
+## What to do
+
+Your store now holds more than one type of value. Keep track of each key's type, and
+when `RPUSH` names a key that doesn't exist, create an empty list there first.
+
+## How it's tested
+
+The tester sends `RPUSH` with a new key and one element, and expects `:1\r\n`.

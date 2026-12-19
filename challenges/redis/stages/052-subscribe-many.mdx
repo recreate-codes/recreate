@@ -1,0 +1,28 @@
+---
+title: Subscribe to many channels
+order: 52
+module: "Pub/Sub"
+difficulty: medium
+slug: subscribe-many
+---
+
+A connection can subscribe to many channels. The count in the reply is the number of
+different channels it's on, so subscribing twice to the same one doesn't raise it.
+
+`SUBSCRIBE` can name several channels at once. It then sends **one reply per channel**.
+
+```
+> SUBSCRIBE a
+1) "subscribe" 2) "a" 3) (integer) 1
+> SUBSCRIBE b
+1) "subscribe" 2) "b" 3) (integer) 2
+> SUBSCRIBE a
+1) "subscribe" 2) "a" 3) (integer) 2
+> SUBSCRIBE c d
+1) "subscribe" 2) "c" 3) (integer) 3
+1) "subscribe" 2) "d" 3) (integer) 4
+```
+
+## How it's tested
+
+The tester runs the commands above with random channel names and checks each reply.

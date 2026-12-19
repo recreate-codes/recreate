@@ -1,0 +1,25 @@
+---
+title: Default AOF settings
+order: 97
+module: AOF persistence
+difficulty: easy
+slug: aof-defaults
+---
+
+An RDB file is a snapshot. The other way Redis keeps data is the **append-only file**
+(AOF): every write command is added to a log, and on start-up the log is replayed.
+
+It's controlled by these settings:
+
+| Setting | Meaning | Default |
+| --- | --- | --- |
+| `dir` | the base directory for data files | the directory the server started in |
+| `appendonly` | whether the AOF is on | `no` |
+| `appenddirname` | the subdirectory of `dir` for AOF files | `appendonlydir` |
+| `appendfilename` | the base name of AOF files | `appendonly.aof` |
+| `appendfsync` | how often writes are flushed to disk | `everysec` |
+
+## How it's tested
+
+The tester starts your server with no flags and sends `CONFIG GET` for each of the five
+settings. `dir` must be your server's working directory, which is your project folder.

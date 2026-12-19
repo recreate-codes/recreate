@@ -1,0 +1,36 @@
+---
+title: Read one stream with XREAD
+order: 27
+module: Streams
+difficulty: medium
+slug: xread
+---
+
+`XREAD` reads new entries from one or more streams. Unlike `XRANGE`, the ID you give is
+**exclusive**: you get entries strictly after it. A client that remembers the last ID it
+saw can keep calling `XREAD` to get only what's new.
+
+```
+> XREAD STREAMS sensors 1-2
+1) 1) "sensors"
+   2) 1) 1) "1-3"
+         2) 1) "humidity"
+            2) "90"
+      ...
+```
+
+## The reply
+
+An array with one element per stream that has new entries. Each element is an array of
+the stream's key and its entries, in the same shape `XRANGE` uses.
+
+If no stream has anything new, the reply is the null array `*-1\r\n`. `STREAMS` is
+case-insensitive.
+
+## How it's tested
+
+The tester adds the five sample entries, then checks:
+
+- `XREAD STREAMS <key> 1-2` returns the last three entries,
+- `xread streams <key> 0-0` returns all five,
+- `XREAD STREAMS <key> 3-5` (the last ID) returns `*-1\r\n`.

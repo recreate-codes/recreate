@@ -1,0 +1,24 @@
+---
+title: Blocking pop with a timeout
+order: 18
+module: Lists
+difficulty: medium
+slug: blpop-timeout
+---
+
+`BLPOP`'s timeout is in **seconds** and can have a fraction, like `0.1` for 100 ms.
+When the time runs out with nothing to pop, the reply is the **null array**:
+
+```
+*-1\r\n
+```
+
+Note this is not the null bulk string (`$-1\r\n`) that `GET` uses.
+
+## How it's tested
+
+1. Client 1 sends `BLPOP <key> 0.1` on an empty list. The tester expects `*-1\r\n` after
+   at least 80 ms.
+2. Client 1 sends `BLPOP <key> 2`, and gets no reply for 100 ms.
+3. Client 2 pushes an element, and client 1 must receive it well before its 2 second
+   timeout.

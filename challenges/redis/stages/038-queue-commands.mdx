@@ -1,0 +1,24 @@
+---
+title: Queue commands
+order: 38
+module: Transactions
+difficulty: medium
+slug: queue-commands
+---
+
+Between `MULTI` and `EXEC`, commands are not run. The server keeps them in a queue for
+that connection and replies with the simple string `QUEUED`:
+
+```
+> MULTI
+OK
+> SET counter 41
+QUEUED
+> INCR counter
+QUEUED
+```
+
+## How it's tested
+
+Client 1 starts a transaction and queues `SET <key> 41` and `INCR <key>`, expecting
+`+QUEUED\r\n` for each. Client 2 then reads the key: it must not exist yet.

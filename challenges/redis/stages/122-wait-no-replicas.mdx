@@ -1,0 +1,22 @@
+---
+title: WAIT with no replicas
+order: 122
+module: Replication
+difficulty: medium
+slug: wait-no-replicas
+---
+
+Propagation doesn't wait for replicas, so a client can't be sure its write reached any.
+`WAIT numreplicas timeout` lets it check: it blocks until at least `numreplicas` replicas
+have confirmed all of this client's writes, or until `timeout` milliseconds pass, and
+replies with how many have.
+
+Start with the simplest case. With no replicas, nothing can ever confirm, so:
+
+- `WAIT 0 <timeout>` replies `:0` at once,
+- `WAIT 1 <timeout>` waits out the whole timeout, then replies `:0`.
+
+## How it's tested
+
+With no replicas connected, the tester sends `WAIT 0 60000` and expects `:0` within a
+second, then `WAIT 1 300` and expects `:0` after at least 250 ms.

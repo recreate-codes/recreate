@@ -1,0 +1,27 @@
+---
+title: Decode coordinates
+order: 71
+module: Geospatial
+difficulty: hard
+slug: decode-coordinates
+---
+
+To answer `GEOPOS`, turn the score back into coordinates by reversing the geohash.
+
+## The algorithm
+
+1. Split the score's bits: the even bits make the 26-bit latitude number, the odd bits
+   the longitude number.
+2. Each number picks a cell. For latitude `n`, the cell runs from
+   `-85.05112878 + n × (170.10225756 / 2^26)` to the same with `n + 1`. Longitude works
+   the same way with `-180` and `360`.
+3. Return the middle of each cell.
+
+You won't get back exactly what was added: the score only keeps 26 bits per coordinate.
+That's expected, and what real Redis does too.
+
+## How it's tested
+
+The tester adds one place with `ZADD` and a precomputed score, and two with `GEOADD`.
+Then it sends one `GEOPOS` for all three and checks each coordinate is within 0.000001 of
+the middle of its cell.

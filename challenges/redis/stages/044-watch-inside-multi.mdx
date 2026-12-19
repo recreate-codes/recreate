@@ -1,0 +1,21 @@
+---
+title: WATCH inside a transaction
+order: 44
+module: Optimistic locking
+difficulty: easy
+slug: watch-inside-multi
+---
+
+`WATCH` has to come before `MULTI`. Inside a transaction it isn't queued; it fails at
+once with:
+
+```
+-ERR WATCH inside MULTI is not allowed\r\n
+```
+
+The transaction stays open.
+
+## How it's tested
+
+The tester sends `MULTI`, then `WATCH <key>` and expects the error, then `EXEC` and
+expects an empty array.

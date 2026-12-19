@@ -1,0 +1,20 @@
+---
+title: Read bits as a string
+order: 77
+module: Bitmaps
+difficulty: easy
+slug: get-a-bitmap
+---
+
+It works the other way round too: `GET` on a key built with `SETBIT` returns its bytes.
+
+```
+> SETBIT k 1 1       # 01000000, the character "@"
+> GET k
+"@"
+```
+
+## How it's tested
+
+The tester sets bit 1 of a new key and expects `GET` to return `@`. Then it sets bits 1,
+2 and 7 of another key (`01100001`) and expects `a`.

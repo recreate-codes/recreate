@@ -1,0 +1,19 @@
+---
+title: The WATCH command
+order: 43
+module: Optimistic locking
+difficulty: easy
+slug: watch
+---
+
+A transaction often depends on values read before it started: "read the balance, then
+write balance minus 10". If another client changes the balance in between, the write is
+wrong. `WATCH` guards against that.
+
+`WATCH key [key ...]` tells the server to abort this connection's next transaction if
+any of those keys change before `EXEC`. This is called **optimistic locking**: nothing is
+locked, the transaction simply fails if there was a conflict, and the client can retry.
+
+## How it's tested
+
+The tester sends `WATCH` with one key and expects `+OK\r\n`.

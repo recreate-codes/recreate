@@ -1,0 +1,23 @@
+---
+title: The TYPE command
+order: 19
+module: Streams
+difficulty: easy
+slug: type
+---
+
+Before adding a new data type, give clients a way to ask what a key holds. `TYPE key`
+replies with a simple string naming the type:
+
+| The key holds | `TYPE` replies |
+| --- | --- |
+| a string (from `SET`) | `+string\r\n` |
+| a list | `+list\r\n` |
+| nothing (missing key) | `+none\r\n` |
+
+Later stages add `stream` and `zset`.
+
+## How it's tested
+
+The tester sets a string key and creates a list, then checks `TYPE` on both and on a key
+that doesn't exist.

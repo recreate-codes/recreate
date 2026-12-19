@@ -1,0 +1,33 @@
+---
+title: Distance between places
+order: 72
+module: Geospatial
+difficulty: medium
+slug: geodist
+---
+
+`GEODIST key member1 member2` replies with the distance between two places in metres, as
+a bulk string. If either member is missing, it replies `$-1\r\n`.
+
+```
+> GEODIST places Paris London
+"339887.1768"
+```
+
+## The formula
+
+Redis uses the **haversine** formula on the decoded coordinates, with the Earth's radius
+set to `6372797.560856` metres. With latitudes and longitudes in radians:
+
+```
+u = sin((lat2 - lat1) / 2)
+v = sin((lon2 - lon1) / 2)
+distance = 2 × R × asin(sqrt(u² + cos(lat1) × cos(lat2) × v²))
+```
+
+Real Redis prints the result with four decimal places.
+
+## How it's tested
+
+The tester adds three places and asks for the distance between each pair. Answers must be
+within 0.001 metres of the tester's own result. Then it asks about a missing member.

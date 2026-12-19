@@ -1,0 +1,22 @@
+---
+title: Listen on another port
+order: 107
+module: Replication
+difficulty: easy
+slug: custom-port
+---
+
+The last module is **replication**: one server, the **master**, sends every write to
+other servers, its **replicas**, which keep a copy of the data. To run a master and a
+replica on one machine, they need different ports.
+
+Support a `--port` flag. Without it, keep using 6379.
+
+```
+./run.sh --port 6380
+```
+
+## How it's tested
+
+The tester starts your server with `--port 6380` or `--port 6381`, connects to that
+port, and sends `PING`.

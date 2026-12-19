@@ -1,0 +1,20 @@
+---
+title: Accept PSYNC
+order: 115
+module: Replication
+difficulty: medium
+slug: accept-psync
+---
+
+When a replica sends `PSYNC ? -1`, reply with a simple string:
+
+```
++FULLRESYNC <replication ID> 0\r\n
+```
+
+using the 40-character replication ID from `INFO` and your current offset, which is 0.
+
+## How it's tested
+
+The tester completes the handshake and expects a simple string `FULLRESYNC <40 letters
+and digits> 0`.

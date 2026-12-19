@@ -1,0 +1,27 @@
+---
+title: Grow a bitmap
+order: 78
+module: Bitmaps
+difficulty: medium
+slug: grow-a-bitmap
+---
+
+Setting a bit past the end of a string grows it, padding with zero bytes. `STRLEN key`
+replies with a string's length in bytes, or 0 for a missing key.
+
+```
+> SETBIT k 1 1
+> STRLEN k
+(integer) 1
+> SETBIT k 10 1      # bit 10 is in the second byte
+> STRLEN k
+(integer) 2
+```
+
+Clearing a bit past the end grows the string too.
+
+## How it's tested
+
+The tester sets bit 1 (length 1), then bit 10 (length 2), and checks `GET` returns the two
+bytes `01000000 00100000`, which is `"@ "`. Then it clears bit 31 and expects length 4,
+and checks `STRLEN` of a missing key.

@@ -1,0 +1,33 @@
+---
+title: Deliver messages
+order: 56
+module: "Pub/Sub"
+difficulty: medium
+slug: deliver-messages
+---
+
+Now deliver the messages. Each subscriber of the channel receives a three-element array:
+the word `message`, the channel, and the message.
+
+```
+1) "message"
+2) "news"
+3) "hello there"
+```
+
+These arrive on the subscriber's connection at any time, not as a reply to anything it
+sent.
+
+## What to do
+
+Keep a map from each channel to the connections subscribed to it. On `PUBLISH`, write the
+message to each of them. If connections are served by separate threads, make sure two
+writes to the same connection can't interleave.
+
+## How it's tested
+
+Client 1 subscribes to channel A, client 2 to A and B, client 3 to B.
+
+1. Client 4 publishes to A (expects `:2`). Clients 1 and 2 must receive it; client 3
+   must receive nothing for 100 ms.
+2. Client 4 publishes to B (expects `:2`). Clients 2 and 3 must receive it.

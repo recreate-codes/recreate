@@ -111,9 +111,10 @@ Created recreate-kv-python/
             <a class="btn btn-blue" href={`/${c.id}`}>Start the challenge</a>
           </div>
           <ol class="stagelist">
-            {c.stages.map((s) => (
+            {c.stages.slice(0, 8).map((s) => (
               <li><span>{String(s.data.order).padStart(2, "0")}</span><a href={`/${c.id}/${s.data.slug}`}>{s.data.title}</a></li>
             ))}
+            {c.stages.length > 8 && <li><span>+</span><a href={`/${c.id}`}>{c.stages.length - 8} more stages</a></li>}
           </ol>
         </div>
       ))}

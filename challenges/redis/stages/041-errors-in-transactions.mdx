@@ -1,0 +1,27 @@
+---
+title: Errors inside a transaction
+order: 41
+module: Transactions
+difficulty: medium
+slug: errors-in-transactions
+---
+
+If a command fails while `EXEC` runs it, Redis doesn't stop or undo anything. The failed
+command's error goes in the reply array, and the rest still run.
+
+```
+> SET a hello
+> SET b 7
+> MULTI
+> INCR a
+> INCR b
+> EXEC
+1) (error) ERR value is not an integer or out of range
+2) (integer) 8
+```
+
+An error inside an array is encoded like any other error: `-ERR ...\r\n`.
+
+## How it's tested
+
+The tester runs the transaction above and checks the array, then checks `b` is `"8"`.

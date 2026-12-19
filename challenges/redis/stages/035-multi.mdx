@@ -1,0 +1,20 @@
+---
+title: The MULTI command
+order: 35
+module: Transactions
+difficulty: easy
+slug: multi
+---
+
+A **transaction** runs a group of commands as one step: no other client's command can
+run in the middle. `MULTI` starts one.
+
+```
+> MULTI
+OK
+```
+
+## How it's tested
+
+The tester sends `MULTI` and expects `+OK\r\n`. You'll make it do something in the next
+stages.

@@ -1,0 +1,26 @@
+---
+title: Create the manifest
+order: 101
+module: AOF persistence
+difficulty: medium
+slug: aof-manifest
+---
+
+Over time Redis can have several AOF files, so it keeps a **manifest** listing them, in
+the order to replay them. The manifest is `<appendfilename>.manifest`, in the AOF
+directory.
+
+For now it holds a single line describing your incremental file, ending with a newline:
+
+```
+file log.aof.1.incr.aof seq 1 type i
+```
+
+`seq` is the file's sequence number and `type i` means incremental. Separate the words
+with single spaces.
+
+## How it's tested
+
+The tester starts your server with the AOF on and checks the incremental file still
+exists and is empty, and that the manifest contains that line. Real Redis adds another
+line for a base file, and extra fields after `type i`; the tester allows both.

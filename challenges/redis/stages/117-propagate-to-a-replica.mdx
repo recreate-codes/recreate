@@ -1,0 +1,31 @@
+---
+title: Send writes to a replica
+order: 117
+module: Replication
+difficulty: hard
+slug: propagate-to-a-replica
+---
+
+Once a replica has the RDB file, the master sends it every **write** command it runs,
+in RESP, as it was received. This is called **propagation**. Reads aren't sent.
+
+```
+client  > SET a 1         master > replica:  *3\r\n$3\r\nSET\r\n$1\r\na\r\n$1\r\n1\r\n
+client  > GET a           (nothing)
+```
+
+The master doesn't wait for replicas to answer.
+
+## What to do
+
+When a connection finishes the handshake with `PSYNC`, remember it as a replica. After
+each successful write command, send the command to every replica.
+
+## How it's tested
+
+The tester connects as a replica and completes the handshake. Then a client sends
+`SET` and `GET` three times and one `RPUSH`, checking every reply. The replica must
+receive the three `SET` commands and the `RPUSH`, in order, and nothing else.
+
+Real Redis also sends `SELECT 0` and an occasional `PING` to replicas; the tester skips
+both, so you don't need them.

@@ -1,0 +1,28 @@
+---
+title: Respond to GEOPOS
+order: 70
+module: Geospatial
+difficulty: easy
+slug: geopos
+---
+
+`GEOPOS key member [member ...]` replies with the coordinates of each member: an array
+with one entry per member asked for.
+
+- A member that exists gets a two-element array of bulk strings: longitude, latitude.
+- A missing member, or any member of a missing key, gets the null array `*-1\r\n`.
+
+```
+> GEOPOS places Paris Atlantis
+1) 1) "2.294471561908722"
+   2) "48.85846255040141"
+2) (nil)
+```
+
+For this stage the numbers can be anything that parses as a number, even `0`. The next
+stage makes them right.
+
+## How it's tested
+
+The tester adds two places, then checks `GEOPOS` for a missing member, for two existing
+members with a missing one between them, and for two members of a missing key.

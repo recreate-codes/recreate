@@ -1,0 +1,19 @@
+---
+title: AOF settings from flags
+order: 98
+module: AOF persistence
+difficulty: easy
+slug: aof-flags
+---
+
+Each AOF setting can be set with a flag of the same name:
+
+```
+./run.sh --dir /tmp/data --appendonly yes --appenddirname aofdir \
+         --appendfilename log.aof --appendfsync always
+```
+
+## How it's tested
+
+The tester starts your server with all five flags and checks `CONFIG GET` returns each
+value. It's fine if your server already creates files at this point.

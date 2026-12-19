@@ -1,0 +1,36 @@
+---
+title: Create a stream
+order: 20
+module: Streams
+difficulty: medium
+slug: create-a-stream
+---
+
+A **stream** is an append-only log. Each entry has an ID and a set of field-value pairs.
+Redis uses streams for event logs, sensor readings and job queues.
+
+`XADD` appends an entry, creating the stream if needed:
+
+```
+> XADD sensors 0-1 temperature 36
+"0-1"
+```
+
+The arguments are the key, the entry's ID, then one or more field-value pairs. The reply
+is the entry's ID as a bulk string.
+
+## Entry IDs
+
+An ID has two numbers joined by a dash: `<milliseconds>-<sequence>`. The first is
+normally a Unix time in milliseconds and the second tells apart entries added in the
+same millisecond. For now the client always gives the full ID.
+
+## What to do
+
+Add a stream type to your store. Keep the entries in order, and make `TYPE` reply
+`+stream` for a stream key.
+
+## How it's tested
+
+The tester adds two entries with explicit IDs to a new stream (one of them with two
+field-value pairs), checks each reply, and checks `TYPE` is `stream`.

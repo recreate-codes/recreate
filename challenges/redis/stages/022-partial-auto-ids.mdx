@@ -1,0 +1,34 @@
+---
+title: Partly generated IDs
+order: 22
+module: Streams
+difficulty: medium
+slug: partial-auto-ids
+---
+
+Clients can let the server pick the sequence number by sending `<milliseconds>-*`.
+
+## The rule
+
+- If the stream's last entry has the same millisecond part, use its sequence plus one.
+- Otherwise use 0, except when the millisecond part is 0: then use 1, because `0-0` is
+  never allowed.
+
+```
+> XADD s 0-* n 1
+"0-1"
+> XADD s 0-* n 1
+"0-2"
+> XADD s 5-* n 1
+"5-0"
+> XADD s 5-* n 1
+"5-1"
+```
+
+The ID you generate must still be greater than the last one, so `4-*` after `5-1` gets
+the "equal or smaller" error from the last stage.
+
+## How it's tested
+
+The tester runs the four commands above on one stream, then tries `4-*` and expects the
+error, then sends `7-*` to a new stream and expects `7-0`.

@@ -1,0 +1,17 @@
+---
+title: AND bitmaps of different lengths
+order: 81
+module: Bitmaps
+difficulty: medium
+slug: bitop-and-lengths
+---
+
+When the sources have different lengths, the shorter ones are treated as if padded with
+zero bytes. The result is as long as the longest source. A missing key counts as an empty
+string, so it's all zeros.
+
+## How it's tested
+
+The tester sets bits 1 and 10 in `a` (two bytes) and bit 1 in `b` (one byte). `BITOP AND
+dest a b` must reply `:2`, with bit 1 set, bit 10 clear and `STRLEN` 2. Then `BITOP AND
+dest a <missing key>` must reply `:2`, with no bits set.

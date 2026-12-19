@@ -1,0 +1,35 @@
+---
+title: Notice changed keys
+order: 45
+module: Optimistic locking
+difficulty: hard
+slug: watch-changes
+---
+
+Now make `WATCH` work. If any watched key was written by anyone after `WATCH` and before
+`EXEC`, then `EXEC` runs nothing and replies with the **null array** `*-1\r\n`.
+
+```
+client 1> SET balance 100
+client 1> WATCH balance
+client 2> SET balance 200
+client 1> MULTI
+client 1> SET balance 300
+client 1> EXEC
+(nil)                            # aborted: balance changed
+```
+
+Either way, `EXEC` forgets the watched keys afterwards.
+
+## What to do
+
+One simple way: keep a version number per key, and bump it on every write. `WATCH`
+records the versions it sees; `EXEC` compares them with the current ones.
+
+## How it's tested
+
+1. Client 1 sets the key to 100 and watches it. Client 2 sets it to 200.
+2. Client 1 runs `MULTI`, `SET <key> 300`, `EXEC` and expects `*-1\r\n`. The key is still
+   `"200"`.
+3. Client 1 watches the key again, nobody changes it, and the same transaction now
+   succeeds with `[OK]`. Client 2 sees `"300"`.

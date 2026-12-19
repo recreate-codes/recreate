@@ -1,0 +1,27 @@
+---
+title: ACK after writes
+order: 121
+module: Replication
+difficulty: hard
+slug: ack-with-writes
+---
+
+Now count properly. Every command from the master adds its full size in bytes to the
+replica's offset once it's processed, including `PING` and earlier `GETACK`s.
+
+For example, `REPLCONF GETACK *` is 37 bytes and `PING` is 14:
+
+```
+master > REPLCONF GETACK *     replica > REPLCONF ACK 0
+master > PING                  (no reply)
+master > REPLCONF GETACK *     replica > REPLCONF ACK 51
+```
+
+## How it's tested
+
+1. The tester sends `GETACK` and expects `ACK 0`.
+2. It sends `PING`, then `GETACK`, and expects `ACK 51`.
+3. It sends two `SET` commands, then `GETACK`, and expects the offset to include both.
+
+A real replica also sends `REPLCONF ACK` on its own once a second; the tester waits for
+the one with the right offset.

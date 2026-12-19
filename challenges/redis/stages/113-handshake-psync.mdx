@@ -1,0 +1,34 @@
+---
+title: "Handshake: PSYNC"
+order: 113
+module: Replication
+difficulty: medium
+slug: handshake-psync
+---
+
+Step three: the replica sends `PSYNC <replication ID> <offset>` to ask for the data.
+A new replica knows neither, so it sends `?` and `-1`:
+
+```
+PSYNC ? -1
+```
+
+The master answers with `+FULLRESYNC <replication ID> <offset>`, meaning it will send
+everything. Right after that comes an **RDB file** with the master's data, sent as `$`,
+the length, `\r\n`, and then the bytes. Unlike a bulk string, there is **no `\r\n`** at
+the end.
+
+```
++FULLRESYNC 8371b4fb1155b71f4a04d3e1bc3e18c4a990aeeb 0\r\n
+$88\r\n<88 bytes of RDB>
+```
+
+## What to do
+
+Send `PSYNC ? -1`, read the `FULLRESYNC` line, then read the RDB file. You can throw the
+file away: here it's always empty.
+
+## How it's tested
+
+The tester completes the handshake, sends `FULLRESYNC` and an empty RDB file, and then
+checks your server still answers `PING` on port 6380.
