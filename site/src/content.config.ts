@@ -19,6 +19,8 @@ const challenges = defineCollection({
     kind: z.string().optional(),
     // A key of src/data/icons.ts.
     icon: z.string().optional(),
+    // Groups of stages, in order. Each stage names its module.
+    modules: z.array(z.object({ name: z.string(), summary: z.string() })).default([]),
   }),
 });
 
@@ -28,6 +30,8 @@ const stages = defineCollection({
     title: z.string(),
     order: z.number(),
     slug: z.string(),
+    module: z.string().optional(),
+    difficulty: z.enum(["easy", "medium", "hard"]).default("medium"),
   }),
 });
 

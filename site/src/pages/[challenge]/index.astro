@@ -1,29 +1,94 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
+import Logo from "../../components/Logo.astro";
 import Callout from "../../components/Callout.astro";
+import { getProjects, cap, type Project } from "../../lib/projects";
 
 export async function getStaticPaths() {
-  const challenges = await getCollection("challenges");
-  return challenges.map((c) => ({ params: { challenge: c.id.split("/")[0] }, props: { entry: c } }));
+  return (await getProjects()).map((p) => ({ params: { challenge: p.id }, props: { project: p } }));
 }
-const { entry } = Astro.props;
-const { challenge } = Astro.params;
-const stages = (await getCollection("stages"))
-  .filter((s) => s.id.startsWith(`${challenge}/`))
-  .sort((a, b) => a.data.order - b.data.order);
+const { project } = Astro.props as { project: Project };
+const { id, entry, stages, modules } = project;
+const d = entry.data;
 const { Content } = await render(entry);
+const first = stages[0];
+// Stage titles by slug, for the Resume button.
+const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.data.order}: ${s.data.title}`]));
 ---
-<Base title={entry.data.title}>
-  <div class="crumb"><a href="/">Challenges</a></div>
-  <h1>{entry.data.title}</h1>
-  <Content components={{ Callout }} />
-  <h2>Start</h2>
-  <pre><code>recreate init {challenge}    # asks for a language, or pass --language python
-cd recreate-{challenge}-python
+<Base title={d.system ? `Build ${d.system}` : d.title} wide>
+  <section class="page-head project-head">
+    <div class="wrap">
+      <div class="crumb"><a href="/catalog">Catalog</a> / {d.system ?? d.title}</div>
+      <div class="system">
+        {d.icon && <span class="icon-box"><Logo name={d.icon} size={32} /></span>}
+        <h1>{d.system ? `Build ${d.system}` : d.title}{d.kind && <small>{d.kind}</small>}</h1>
+      </div>
+      <p class="page-lede">{d.summary}</p>
+      <div class="chips">
+        <span class={`chip diff-${d.difficulty}`}>{cap(d.difficulty)}</span>
+        <span class="chip">{modules.length} modules · {stages.length} stages</span>
+        <span class="chip">{d.languages.map(cap).join(" · ")}</span>
+      </div>
+      <div class="ctas ctas-left">
+        <a class="btn btn-ghost" id="resume" hidden href="#">Resume</a>
+        {first && <a class="btn btn-blue" id="start" href={`/${id}/${first.data.slug}`}>Start building</a>}
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap project-body">
+    <div class="project-main">
+      {modules.map((m, i) => (
+        <div class="module">
+          <div class="module-head">
+            <span class="module-num">Module {i + 1}</span>
+            <h2>{m.name}</h2>
+            {m.summary && <p>{m.summary}</p>}
+          </div>
+          <ol class="stage-rows">
+            {m.stages.map((s) => (
+              <li>
+                <a href={`/${id}/${s.data.slug}`} data-slug={s.data.slug}>
+                  <span class="stage-num">{String(s.data.order).padStart(2, "0")}</span>
+                  <span class="stage-title">{s.data.title}</span>
+                  <span class="seen" hidden>Visited</span>
+                  <span class={`chip diff-${s.data.difficulty}`}>{cap(s.data.difficulty)}</span>
+                </a>
+              </li>
+            ))}
+          </ol>
+        </div>
+      ))}
+    </div>
+    <aside class="project-side">
+      <h2>Start in your terminal</h2>
+      <pre><code>recreate init {id}
+cd recreate-{id}-&lt;language&gt;
 recreate test</code></pre>
-  <h2>Stages</h2>
-  <ol class="stages">
-    {stages.map((s) => <li><a href={`/${challenge}/${s.data.slug}`}>{s.data.title}</a></li>)}
-  </ol>
+      <p class="muted">Pass <code>--language {d.languages[0]}</code> to skip the question. <a href="/install">Install recreate</a></p>
+      <div class="about"><Content components={{ Callout }} /></div>
+    </aside>
+  </section>
+
+  <script is:inline define:vars={{ id, titles }}>
+    // Progress lives on the learner's machine, so the site only remembers the
+    // last stage page opened in this browser.
+    try {
+      const last = localStorage.getItem(`recreate:${id}:last`);
+      const seen = JSON.parse(localStorage.getItem(`recreate:${id}:seen`) || "[]");
+      if (last && titles[last]) {
+        const r = document.getElementById("resume");
+        r.href = `/${id}/${last}`;
+        r.textContent = `Resume · ${titles[last]}`;
+        r.hidden = false;
+        r.classList.replace("btn-ghost", "btn-blue");
+        const s = document.getElementById("start");
+        if (s) { s.classList.replace("btn-blue", "btn-ghost"); s.textContent = "Start from stage 1"; }
+      }
+      for (const a of document.querySelectorAll("[data-slug]")) {
+        if (seen.includes(a.dataset.slug)) a.querySelector(".seen").hidden = false;
+      }
+    } catch {}
+  </script>
 </Base>

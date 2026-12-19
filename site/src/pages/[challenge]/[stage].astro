@@ -22,12 +22,23 @@ const { Content } = await render(entry);
 ---
 <Base title={entry.data.title}>
   <div class="crumb">
-    <a href="/">Challenges</a> / <a href={`/${challenge}`}>{challengeEntry?.data.title}</a> / Stage {entry.data.order} of {total}
+    <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{challengeEntry?.data.system ?? challengeEntry?.data.title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
   </div>
   <h1>{entry.data.title}</h1>
+  <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{entry.data.difficulty[0].toUpperCase() + entry.data.difficulty.slice(1)}</span></p>
   <Content components={{ Callout }} />
   <nav class="pager">
     {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
     {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
   </nav>
+  <script is:inline define:vars={{ challenge, slug: entry.data.slug }}>
+    // Remembers where the learner is, for the Resume button on the project page.
+    try {
+      localStorage.setItem(`recreate:${challenge}:last`, slug);
+      const key = `recreate:${challenge}:seen`;
+      const seen = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+      seen.add(slug);
+      localStorage.setItem(key, JSON.stringify([...seen]));
+    } catch {}
+  </script>
 </Base>

@@ -39,7 +39,7 @@ const floats = [
       <h1>Top engineers don't just use systems. <span>They build them.</span></h1>
       <p class="lede">Rebuild the software you rely on, from an empty file, in your own language. One small stage at a time, tested on your own machine.</p>
       <div class="ctas">
-        <a class="btn btn-blue" href="#challenges">Start building for free</a>
+        <a class="btn btn-blue" href="/catalog">Start building for free</a>
         <a class="btn btn-ghost" href="#how">See how it works</a>
       </div>
       <p class="fineprint">Free to start · No account needed · {kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")}</p>
@@ -93,6 +93,7 @@ Created recreate-kv-python/
     <div class="wrap">
       <p class="eyebrow">CHALLENGES</p>
       <h2 class="section-title">Rebuild the tools you use every day.</h2>
+      <p class="section-link"><a href="/catalog">Browse the full catalog →</a></p>
       {live.map((c) => (
         <div class="feature">
           <div>
@@ -150,7 +151,7 @@ Created recreate-kv-python/
           <h3>Free</h3>
           <p class="price">$0<span>forever</span></p>
           <p class="plan-note">Everything you need to build.</p>
-          <a class="btn btn-ghost" href="#challenges">Start building</a>
+          <a class="btn btn-ghost" href="/catalog">Start building</a>
           <ul>{freeFeatures.map((f) => <li><svg class="tick" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>{f}</li>)}</ul>
         </div>
         {plans.map((p) => (

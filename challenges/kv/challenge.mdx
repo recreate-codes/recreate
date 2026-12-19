@@ -6,6 +6,13 @@ languages: [python, go, node]
 system: Redis
 kind: A key-value store server
 icon: redis
+modules:
+  - name: Speak the protocol
+    summary: Open a TCP port and answer your first commands over RESP.
+  - name: Serve real traffic
+    summary: Handle many clients at once and parse commands properly.
+  - name: Store data
+    summary: Keep keys in memory, expire them on time, and save them to disk.
 ---
 
 You'll build a small database server that keeps keys and values in memory and speaks
