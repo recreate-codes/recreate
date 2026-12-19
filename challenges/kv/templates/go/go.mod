@@ -1,3 +1,3 @@
-module kvserver
+module redisserver
 
 go 1.27.5

@@ -27,7 +27,7 @@ Needs Go 1.27.5+, Node 22+ and Docker.
 ```sh
 ./scripts/package.sh     # build everything a release needs into dist/
 ./scripts/e2e.sh         # init + test every reference solution through every stage
-./scripts/check-real-redis.sh   # run the redis tester against real Redis 8
+./scripts/check-real-redis.sh   # run the kv tester against real Redis 8
 
 cd site && npm install && npm run dev   # the stage site on http://localhost:4321
 ```
@@ -58,7 +58,6 @@ export RECREATE_RELEASE_URL="file://$PWD/dist"
 
 ## Challenges
 
-- `kv`: a small key-value server in 8 stages.
-- `redis`: the full Redis course in 13 modules and 124 stages, from `PING` to
+- `kv`: the full Redis course in 13 modules and 124 stages, from `PING` to
   replication. The tester passes against real Redis 8, and the Go solution passes every
-  stage. Set `RECREATE_ONLY=<n>` when running the redis tester to run just one stage.
+  stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
