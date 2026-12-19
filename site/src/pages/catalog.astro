@@ -1,0 +1,42 @@
+---
+import Base from "../layouts/Base.astro";
+import Logo from "../components/Logo.astro";
+import { getProjects, cap } from "../lib/projects";
+import { upcoming } from "../data/upcoming";
+
+const projects = await getProjects();
+---
+<Base title="Catalog" wide>
+  <section class="page-head">
+    <div class="wrap">
+      <p class="eyebrow">CATALOG</p>
+      <h1 class="section-title">Pick a system to rebuild.</h1>
+      <p class="page-lede">Each project is split into modules, and each module into small stages you test on your own machine.</p>
+    </div>
+  </section>
+  <section class="wrap catalog">
+    {projects.map((p) => (
+      <a class="project-card" href={`/${p.id}`}>
+        <div class="soon-top">
+          {p.entry.data.icon && <span class="icon-box"><Logo name={p.entry.data.icon} size={28} /></span>}
+          <span class="chip chip-ok">Available now</span>
+        </div>
+        <h2>{p.entry.data.system ? `Build ${p.entry.data.system}` : p.entry.data.title}{p.entry.data.kind && <small>{p.entry.data.kind}</small>}</h2>
+        <p>{p.entry.data.summary}</p>
+        <div class="chips">
+          <span class={`chip diff-${p.entry.data.difficulty}`}>{cap(p.entry.data.difficulty)}</span>
+          <span class="chip">{p.modules.length} modules · {p.stages.length} stages</span>
+          <span class="chip">{p.entry.data.languages.map(cap).join(" · ")}</span>
+        </div>
+        <span class="card-cta">View project →</span>
+      </a>
+    ))}
+    {upcoming.map((u) => (
+      <div class="project-card is-soon" aria-disabled="true">
+        <div class="soon-top"><span class="icon-box"><Logo name={u.icon} size={28} /></span><span class="soon-tag">SOON</span></div>
+        <h2>Build {u.system}<small>{u.kind}</small></h2>
+        <p>{u.about}</p>
+      </div>
+    ))}
+  </section>
+</Base>
