@@ -119,7 +119,7 @@ ol.stages li::before { content: counter(s) "."; color: var(--muted); display: in
 .stagelist a { color: var(--fg); text-decoration: none; }
 .stagelist a:hover { color: var(--accent); }
 .stagelist span { font-family: var(--mono); font-size: 13px; color: var(--accent); margin-right: 12px; }
-.soon-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 16px; margin-top: 20px; }
+.soon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 16px; margin-top: 20px; }
 .soon { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
 .soon-top { display: flex; justify-content: space-between; align-items: center; }
 .soon .icon-box { width: 44px; height: 44px; border-radius: 12px; }
@@ -210,3 +210,6 @@ a.project-card:hover { border-color: var(--button); color: var(--fg); transform:
 [hidden] { display: none !important; }
 code, pre { font-variant-ligatures: none; }
 .top-app { grid-template-columns: 1fr auto; }
+html { scrollbar-gutter: stable; }
+.catalog-group { margin: 0 0 20px; font-size: 22px; }
+.catalog-live { padding-bottom: 56px; }
