@@ -16,7 +16,7 @@ const first = stages[0];
 // Stage titles by slug, for the Resume button.
 const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.data.order}: ${s.data.title}`]));
 ---
-<Base title={d.system ? `Build ${d.system}` : d.title} wide>
+<Base title={d.system ? `Build ${d.system}` : d.title} wide app>
   <section class="page-head project-head">
     <div class="wrap">
       <div class="crumb"><a href="/catalog">Catalog</a> / {d.system ?? d.title}</div>
