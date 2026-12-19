@@ -14,7 +14,10 @@ const projects = await getProjects();
       <p class="page-lede">Each project is split into modules, and each module into small stages you test on your own machine.</p>
     </div>
   </section>
-  <section class="wrap catalog">
+  <section class="wrap">
+    <h2 class="catalog-group">Available now</h2>
+  </section>
+  <section class="wrap catalog catalog-live">
     {projects.map((p) => (
       <a class="project-card" href={`/${p.id}`}>
         <div class="soon-top">
@@ -31,6 +34,11 @@ const projects = await getProjects();
         <span class="card-cta">View project →</span>
       </a>
     ))}
+  </section>
+  <section class="wrap">
+    <h2 class="catalog-group">Coming soon</h2>
+  </section>
+  <section class="wrap catalog">
     {upcoming.map((u) => (
       <div class="project-card is-soon" aria-disabled="true">
         <div class="soon-top"><span class="icon-box"><Logo name={u.icon} size={28} /></span><span class="soon-tag">SOON</span></div>
