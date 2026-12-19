@@ -209,3 +209,4 @@ a.project-card:hover { border-color: var(--button); color: var(--fg); transform:
 .stage-meta { margin: -4px 0 20px; }
 [hidden] { display: none !important; }
 code, pre { font-variant-ligatures: none; }
+.top-app { grid-template-columns: 1fr auto; }

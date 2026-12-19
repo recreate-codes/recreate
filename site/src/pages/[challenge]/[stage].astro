@@ -20,7 +20,7 @@ const { challenge } = Astro.params;
 const challengeEntry = (await getCollection("challenges")).find((c) => c.id.startsWith(`${challenge}/`));
 const { Content } = await render(entry);
 ---
-<Base title={entry.data.title}>
+<Base title={entry.data.title} app>
   <div class="crumb">
     <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{challengeEntry?.data.system ?? challengeEntry?.data.title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
   </div>
