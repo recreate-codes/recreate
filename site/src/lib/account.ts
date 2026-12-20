@@ -99,3 +99,25 @@ export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<
   e.append(...kids);
   return e;
 }
+
+// Fills an avatar circle with the GitHub picture. If the picture fails to load
+// (GitHub's image server sometimes refuses the first request right after
+// sign-in), it retries once, then shows the first letter of the login instead
+// of a broken image.
+export function fillAvatar(box: HTMLElement, user: User, size = 64) {
+  const letter = () => box.replaceChildren(user.login[0].toUpperCase());
+  if (!user.avatar_url) return letter();
+  const base = `${user.avatar_url}${user.avatar_url.includes("?") ? "&" : "?"}s=${size}`;
+  const img = document.createElement("img");
+  img.alt = "";
+  img.referrerPolicy = "no-referrer";
+  img.decoding = "async";
+  let retried = false;
+  img.addEventListener("error", () => {
+    if (retried) return letter();
+    retried = true;
+    setTimeout(() => (img.src = `${base}&r=${Date.now()}`), 800);
+  });
+  img.src = base;
+  box.replaceChildren(img);
+}

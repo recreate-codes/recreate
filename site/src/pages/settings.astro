@@ -46,7 +46,7 @@ import Base from "../layouts/Base.astro";
     </section>
   </div>
   <script>
-    import { me, api, signInURL, el, day, openBillingPortal } from "../lib/account";
+    import { me, api, signInURL, el, day, openBillingPortal, fillAvatar } from "../lib/account";
 
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const ago = (t: number) => {
@@ -116,8 +116,7 @@ import Base from "../layouts/Base.astro";
       $("[data-s-login]").textContent = `@${user.login}`;
       $("[data-s-confirm]").textContent = user.login;
       const av = $("[data-s-avatar]");
-      if (user.avatar_url) av.append(Object.assign(document.createElement("img"), { src: user.avatar_url, alt: "" }));
-      else av.textContent = user.login[0].toUpperCase();
+      fillAvatar(av, user, 112);
       await Promise.all([loadPlan(), loadSessions()]);
       $("[data-loading]").hidden = true;
       $("[data-body]").hidden = false;

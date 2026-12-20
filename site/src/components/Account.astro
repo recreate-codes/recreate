@@ -19,7 +19,7 @@ import { signInHref } from "../data/site";
 </div>
 
 <script>
-  import { me, api, signInURL, openBillingPortal } from "../lib/account";
+  import { me, api, signInURL, openBillingPortal, fillAvatar } from "../lib/account";
 
   const root = document.querySelector<HTMLElement>("[data-account]")!;
   const signin = root.querySelector<HTMLAnchorElement>("[data-signin]")!;
@@ -30,15 +30,7 @@ import { signInHref } from "../data/site";
     if (!user) return;
     signin.hidden = true;
     menu.hidden = false;
-    const av = root.querySelector<HTMLElement>("[data-avatar]")!;
-    if (user.avatar_url) {
-      const img = document.createElement("img");
-      img.src = `${user.avatar_url}${user.avatar_url.includes("?") ? "&" : "?"}s=64`;
-      img.alt = "";
-      av.append(img);
-    } else {
-      av.textContent = user.login[0].toUpperCase();
-    }
+    fillAvatar(root.querySelector<HTMLElement>("[data-avatar]")!, user, 64);
     root.querySelector("[data-name]")!.textContent = user.name || user.login;
     root.querySelector("[data-login]")!.textContent = `@${user.login}`;
     if (user.plan === "pro") {
