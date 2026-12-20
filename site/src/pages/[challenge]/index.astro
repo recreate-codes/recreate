@@ -59,7 +59,6 @@ const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.dat
                   <span class="tick" aria-hidden="true"></span>
                   <span class="stage-num">{String(s.data.order).padStart(2, "0")}</span>
                   <span class="stage-title">{s.data.title}</span>
-                  <span class="seen" hidden>Visited</span>
                   <span class="now-tag" hidden>Current stage</span>
                   <span class={`chip diff-${s.data.difficulty}`}>{cap(s.data.difficulty)}</span>
                 </a>
@@ -93,6 +92,10 @@ recreate test</code></pre>
     const slugs: string[] = JSON.parse(data.slugs!);
     const resume = document.getElementById("resume") as HTMLAnchorElement;
     const start = document.getElementById("start") as HTMLAnchorElement | null;
+    // Older versions kept a list of visited stages; clear it.
+    try {
+      localStorage.removeItem(`recreate:${id}:seen`);
+    } catch {}
 
     function showResume(slug: string, label = "Resume") {
       if (!titles[slug]) return;
@@ -110,11 +113,7 @@ recreate test</code></pre>
     function local() {
       try {
         const last = localStorage.getItem(`recreate:${id}:last`);
-        const seen = JSON.parse(localStorage.getItem(`recreate:${id}:seen`) || "[]");
         if (last) showResume(last);
-        for (const a of document.querySelectorAll<HTMLElement>("[data-slug]")) {
-          if (seen.includes(a.dataset.slug)) a.querySelector<HTMLElement>(".seen")!.hidden = false;
-        }
       } catch {}
     }
 
@@ -126,7 +125,6 @@ recreate test</code></pre>
         row.classList.toggle("is-done", done.has(slug));
         row.classList.toggle("is-current", slug === current);
         row.querySelector<HTMLElement>(".now-tag")!.hidden = slug !== current;
-        row.querySelector<HTMLElement>(".seen")!.hidden = true;
       }
       for (const m of document.querySelectorAll<HTMLElement>("[data-module]")) {
         const rows = [...m.querySelectorAll<HTMLElement>("[data-slug]")];
