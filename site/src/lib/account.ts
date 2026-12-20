@@ -1,0 +1,80 @@
+// Browser-side access to the account API. Pages are static, so everything
+// personal is fetched after load. With no Worker (plain `astro dev`) the calls
+// fail and pages behave as signed out.
+
+export type User = { login: string; name: string | null; avatar_url: string | null; plan: string; created_at: number };
+export type Attempt = {
+  project_id: string;
+  challenge: string;
+  language: string;
+  current_stage: number;
+  started_at: number;
+  updated_at: number;
+  finished_at: number | null;
+  completed: { slug: string; at: number }[];
+};
+
+let mePromise: Promise<User | null> | undefined;
+
+export function me(): Promise<User | null> {
+  mePromise ??= fetch("/api/me", { credentials: "same-origin" })
+    .then((r) => (r.ok ? r.json() : { user: null }))
+    .then((b) => b.user ?? null)
+    .catch(() => null);
+  return mePromise;
+}
+
+export async function progress(challenge?: string): Promise<Attempt[] | null> {
+  if (!(await me())) return null;
+  try {
+    const r = await fetch(`/api/progress${challenge ? `?challenge=${encodeURIComponent(challenge)}` : ""}`);
+    return r.ok ? (await r.json()).attempts : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function api(method: string, path: string, body?: unknown): Promise<any> {
+  const r = await fetch(path, {
+    method,
+    headers: body ? { "content-type": "application/json" } : {},
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error ?? `Request failed (${r.status})`);
+  return data;
+}
+
+export function signInURL(next = location.pathname + location.search): string {
+  return `/signin?next=${encodeURIComponent(next)}`;
+}
+
+// The attempt to show for a challenge: the one picked earlier in this browser,
+// or the most recently active one.
+export function pickAttempt(attempts: Attempt[], challenge: string): Attempt | undefined {
+  const mine = attempts.filter((a) => a.challenge === challenge);
+  let chosen: string | null = null;
+  try {
+    chosen = localStorage.getItem(`recreate:${challenge}:attempt`);
+  } catch {}
+  return mine.find((a) => a.project_id === chosen) ?? mine[0];
+}
+
+export function rememberAttempt(challenge: string, projectId: string) {
+  try {
+    localStorage.setItem(`recreate:${challenge}:attempt`, projectId);
+  } catch {}
+}
+
+export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, props: Record<string, string> = {}, ...kids: (Node | string)[]) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...kids);
+  return e;
+}

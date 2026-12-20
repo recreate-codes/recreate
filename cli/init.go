@@ -86,7 +86,7 @@ func runInit(args []string) error {
 		return err
 	}
 	abs, _ := filepath.Abs(dir)
-	p := &project{dir: abs, Challenge: challenge, Language: language, Stage: 1}
+	p := &project{dir: abs, ID: newProjectID(), Challenge: challenge, Language: language, Stage: 1}
 	if err := p.write(); err != nil {
 		return err
 	}

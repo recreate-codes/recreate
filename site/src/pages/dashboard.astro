@@ -1,0 +1,150 @@
+---
+import Base from "../layouts/Base.astro";
+import { getProjects } from "../lib/projects";
+
+// Stage lists for every challenge, so the page can name the next stage.
+const projects = (await getProjects()).map((p) => ({
+  id: p.id,
+  title: p.entry.data.system ? `Build ${p.entry.data.system}` : p.entry.data.title,
+  stages: p.stages.map((s) => ({ slug: s.data.slug, title: s.data.title, order: s.data.order })),
+}));
+---
+<Base title="Dashboard" wide app>
+  <script type="application/json" id="projects-data" set:html={JSON.stringify(projects)} />
+  <section class="page-head dash-head">
+    <div class="wrap">
+      <p class="eyebrow">DASHBOARD</p>
+      <h1 class="section-title" data-hello>Your progress</h1>
+      <div class="stat-row" data-stats hidden>
+        <div class="stat"><strong data-stat="stages">0</strong><span>stages passed</span></div>
+        <div class="stat"><strong data-stat="streak">0</strong><span>day streak</span></div>
+        <div class="stat"><strong data-stat="active">0</strong><span>in progress</span></div>
+        <div class="stat"><strong data-stat="finished">0</strong><span>finished</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap dash-body">
+    <p class="muted" data-loading>Loading…</p>
+
+    <div class="dash-empty module" data-empty hidden>
+      <div class="module-head">
+        <h2>No progress synced yet</h2>
+        <p>Connect your terminal once, and every <code>recreate test</code> shows up here. Stages you already passed sync on your next run.</p>
+      </div>
+      <pre><code>recreate login
+cd recreate-kv-go       # any project folder
+recreate test</code></pre>
+      <div class="ctas ctas-left"><a class="btn btn-blue" href="/catalog">Browse the catalog</a><a class="btn btn-ghost" href="/install">Install recreate</a></div>
+    </div>
+
+    <div data-active-wrap hidden>
+      <h2 class="catalog-group">In progress</h2>
+      <div class="dash-grid" data-active></div>
+    </div>
+
+    <div data-activity-wrap hidden>
+      <h2 class="catalog-group">Activity</h2>
+      <div class="activity-card">
+        <div class="activity" data-activity role="img"></div>
+        <p class="muted activity-note" data-activity-note></p>
+      </div>
+    </div>
+
+    <div data-finished-wrap hidden>
+      <h2 class="catalog-group">Finished</h2>
+      <div class="dash-grid" data-finished></div>
+    </div>
+  </section>
+
+  <script>
+    import { me, progress, signInURL, cap, el, rememberAttempt, type Attempt } from "../lib/account";
+
+    type P = { id: string; title: string; stages: { slug: string; title: string; order: number }[] };
+    const projects: P[] = JSON.parse(document.getElementById("projects-data")!.textContent!);
+    const byId = new Map(projects.map((p) => [p.id, p]));
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+
+    const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+
+    function card(a: Attempt, p: P) {
+      const total = p.stages.length;
+      const done = a.completed.length;
+      const next = p.stages[a.current_stage - 1];
+      const href = a.finished_at ? `/${p.id}` : `/${p.id}/${next?.slug ?? ""}`;
+      const bar = el("div", { class: "bar" }, el("span", { style: `width:${Math.round((done / total) * 100)}%` }));
+      const link = el(
+        "a",
+        { class: "project-card dash-card", href },
+        el("div", { class: "chips" }, el("span", { class: "chip", text: cap(a.language) }), el("span", { class: "chip", text: `${done} / ${total} stages` })),
+        el("h2", { text: p.title }),
+        bar,
+        el("p", { text: a.finished_at ? `Finished ${new Date(a.finished_at * 1000).toLocaleDateString()}` : `Next: Stage ${next?.order}: ${next?.title}` }),
+        el("span", { class: "card-cta", text: a.finished_at ? "View project →" : "Resume →" }),
+      );
+      link.addEventListener("click", () => rememberAttempt(p.id, a.project_id));
+      return link;
+    }
+
+    function activity(attempts: Attempt[]) {
+      const counts = new Map<string, number>();
+      for (const a of attempts) for (const c of a.completed) {
+        const k = dayKey(new Date(c.at * 1000));
+        counts.set(k, (counts.get(k) ?? 0) + 1);
+      }
+      // 53 weeks of columns, ending with this week, Sunday at the top.
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const start = new Date(today);
+      start.setDate(start.getDate() - start.getDay() - 52 * 7);
+      const grid = $("[data-activity]");
+      let active = 0;
+      for (const d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+        const n = counts.get(dayKey(d)) ?? 0;
+        if (n) active++;
+        const level = n === 0 ? 0 : n === 1 ? 1 : n <= 3 ? 2 : n <= 6 ? 3 : 4;
+        grid.append(el("span", { class: `day l${level}`, title: `${d.toLocaleDateString()}: ${n} stage${n === 1 ? "" : "s"}` }));
+      }
+      grid.setAttribute("aria-label", `Stages passed per day over the last year: ${active} active days.`);
+      // Streak: consecutive days with a pass, ending today or yesterday.
+      let streak = 0;
+      const d = new Date(today);
+      if (!counts.has(dayKey(d))) d.setDate(d.getDate() - 1);
+      while (counts.has(dayKey(d))) {
+        streak++;
+        d.setDate(d.getDate() - 1);
+      }
+      $("[data-activity-note]").textContent = `${active} active day${active === 1 ? "" : "s"} in the last year.`;
+      return streak;
+    }
+
+    (async () => {
+      const user = await me();
+      if (!user) {
+        location.replace(signInURL("/dashboard"));
+        return;
+      }
+      $("[data-hello]").textContent = `Welcome back, ${user.name?.split(" ")[0] || user.login}.`;
+      const attempts = ((await progress()) ?? []).filter((a) => byId.has(a.challenge));
+      $("[data-loading]").hidden = true;
+      if (!attempts.length) {
+        $("[data-empty]").hidden = false;
+        return;
+      }
+      const active = attempts.filter((a) => !a.finished_at);
+      const finished = attempts.filter((a) => a.finished_at);
+      for (const a of active) $("[data-active]").append(card(a, byId.get(a.challenge)!));
+      for (const a of finished) $("[data-finished]").append(card(a, byId.get(a.challenge)!));
+      $("[data-active-wrap]").hidden = !active.length;
+      $("[data-finished-wrap]").hidden = !finished.length;
+      $("[data-activity-wrap]").hidden = false;
+      const streak = activity(attempts);
+      const set = (k: string, v: number) => ($(`[data-stat="${k}"]`).textContent = String(v));
+      set("stages", attempts.reduce((n, a) => n + a.completed.length, 0));
+      set("streak", streak);
+      set("active", active.length);
+      set("finished", finished.length);
+      $("[data-stats]").hidden = false;
+    })();
+  </script>
+</Base>

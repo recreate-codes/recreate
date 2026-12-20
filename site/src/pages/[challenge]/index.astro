@@ -30,19 +30,25 @@ const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.dat
         <span class="chip">{modules.length} modules · {stages.length} stages</span>
         <span class="chip">{d.languages.map(cap).join(" · ")}</span>
       </div>
+      <div class="progress-line" data-progress hidden>
+        <div class="bar"><span data-bar></span></div>
+        <span data-count></span>
+        <span class="lang-switch" data-langs hidden></span>
+      </div>
       <div class="ctas ctas-left">
         <a class="btn btn-ghost" id="resume" hidden href="#">Resume</a>
         {first && <a class="btn btn-blue" id="start" href={`/${id}/${first.data.slug}`}>Start building</a>}
       </div>
+      <p class="fineprint sync-note" data-sync-note hidden><a data-signin href="/signin">Sign in</a> to sync the stages you pass in your terminal.</p>
     </div>
   </section>
 
   <section class="wrap project-body">
     <div class="project-main">
       {modules.map((m, i) => (
-        <div class="module">
+        <div class="module" data-module>
           <div class="module-head">
-            <span class="module-num">Module {i + 1}</span>
+            <span class="module-num">Module {i + 1}<span class="module-count" data-module-count hidden></span></span>
             <h2>{m.name}</h2>
             {m.summary && <p>{m.summary}</p>}
           </div>
@@ -50,9 +56,11 @@ const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.dat
             {m.stages.map((s) => (
               <li>
                 <a href={`/${id}/${s.data.slug}`} data-slug={s.data.slug}>
+                  <span class="tick" aria-hidden="true"></span>
                   <span class="stage-num">{String(s.data.order).padStart(2, "0")}</span>
                   <span class="stage-title">{s.data.title}</span>
                   <span class="seen" hidden>Visited</span>
+                  <span class="now-tag" hidden>Current stage</span>
                   <span class={`chip diff-${s.data.difficulty}`}>{cap(s.data.difficulty)}</span>
                 </a>
               </li>
@@ -71,24 +79,103 @@ recreate test</code></pre>
     </aside>
   </section>
 
-  <script is:inline define:vars={{ id, titles }}>
-    // Progress lives on the learner's machine, so the site only remembers the
-    // last stage page opened in this browser.
-    try {
-      const last = localStorage.getItem(`recreate:${id}:last`);
-      const seen = JSON.parse(localStorage.getItem(`recreate:${id}:seen`) || "[]");
-      if (last && titles[last]) {
-        const r = document.getElementById("resume");
-        r.href = `/${id}/${last}`;
-        r.textContent = `Resume · ${titles[last]}`;
-        r.hidden = false;
-        r.classList.replace("btn-ghost", "btn-blue");
-        const s = document.getElementById("start");
-        if (s) { s.classList.replace("btn-blue", "btn-ghost"); s.textContent = "Start from stage 1"; }
+  <div hidden data-project={id} data-titles={JSON.stringify(titles)} data-slugs={JSON.stringify(stages.map((s) => s.data.slug))}></div>
+  <script>
+    import { progress, me, signInURL, pickAttempt, rememberAttempt, cap, el, type Attempt } from "../../lib/account";
+
+    const data = document.querySelector<HTMLElement>("[data-project]")!.dataset;
+    const id = data.project!;
+    const titles: Record<string, string> = JSON.parse(data.titles!);
+    const slugs: string[] = JSON.parse(data.slugs!);
+    const resume = document.getElementById("resume") as HTMLAnchorElement;
+    const start = document.getElementById("start") as HTMLAnchorElement | null;
+
+    function showResume(slug: string, label = "Resume") {
+      if (!titles[slug]) return;
+      resume.href = `/${id}/${slug}`;
+      resume.textContent = `${label} · ${titles[slug]}`;
+      resume.hidden = false;
+      resume.classList.replace("btn-ghost", "btn-blue");
+      if (start) {
+        start.classList.replace("btn-blue", "btn-ghost");
+        start.textContent = "Start from stage 1";
       }
-      for (const a of document.querySelectorAll("[data-slug]")) {
-        if (seen.includes(a.dataset.slug)) a.querySelector(".seen").hidden = false;
+    }
+
+    // Signed out: the last stage page opened in this browser.
+    function local() {
+      try {
+        const last = localStorage.getItem(`recreate:${id}:last`);
+        const seen = JSON.parse(localStorage.getItem(`recreate:${id}:seen`) || "[]");
+        if (last) showResume(last);
+        for (const a of document.querySelectorAll<HTMLElement>("[data-slug]")) {
+          if (seen.includes(a.dataset.slug)) a.querySelector<HTMLElement>(".seen")!.hidden = false;
+        }
+      } catch {}
+    }
+
+    function render(a: Attempt, all: Attempt[]) {
+      const done = new Set(a.completed.map((c) => c.slug));
+      const current = a.finished_at ? null : slugs[a.current_stage - 1];
+      for (const row of document.querySelectorAll<HTMLElement>("[data-slug]")) {
+        const slug = row.dataset.slug!;
+        row.classList.toggle("is-done", done.has(slug));
+        row.classList.toggle("is-current", slug === current);
+        row.querySelector<HTMLElement>(".now-tag")!.hidden = slug !== current;
+        row.querySelector<HTMLElement>(".seen")!.hidden = true;
       }
-    } catch {}
+      for (const m of document.querySelectorAll<HTMLElement>("[data-module]")) {
+        const rows = [...m.querySelectorAll<HTMLElement>("[data-slug]")];
+        const n = rows.filter((r) => done.has(r.dataset.slug!)).length;
+        const c = m.querySelector<HTMLElement>("[data-module-count]")!;
+        c.textContent = ` · ${n} / ${rows.length}`;
+        c.hidden = false;
+        m.classList.toggle("is-done", n === rows.length);
+      }
+      const box = document.querySelector<HTMLElement>("[data-progress]")!;
+      box.querySelector<HTMLElement>("[data-bar]")!.style.width = `${Math.round((done.size / slugs.length) * 100)}%`;
+      box.querySelector<HTMLElement>("[data-count]")!.textContent = a.finished_at
+        ? `Finished all ${slugs.length} stages in ${cap(a.language)}`
+        : `${done.size} of ${slugs.length} stages passed in ${cap(a.language)}`;
+      box.hidden = false;
+      if (current) showResume(current);
+      else if (start) start.textContent = "Start from stage 1";
+
+      // More than one project folder for this challenge, such as Go and Python.
+      const langs = box.querySelector<HTMLElement>("[data-langs]")!;
+      langs.replaceChildren();
+      if (all.length > 1) {
+        for (const other of all) {
+          const b = el("button", { type: "button", class: other === a ? "on" : "", text: `${cap(other.language)} · ${other.completed.length}` });
+          b.addEventListener("click", () => {
+            rememberAttempt(id, other.project_id);
+            render(other, all);
+          });
+          langs.append(b);
+        }
+        langs.hidden = false;
+      }
+    }
+
+    (async () => {
+      const user = await me();
+      if (!user) {
+        local();
+        const note = document.querySelector<HTMLElement>("[data-sync-note]")!;
+        note.querySelector<HTMLAnchorElement>("[data-signin]")!.href = signInURL();
+        note.hidden = false;
+        return;
+      }
+      const attempts = (await progress(id)) ?? [];
+      const a = pickAttempt(attempts, id);
+      if (!a) {
+        local();
+        const note = document.querySelector<HTMLElement>("[data-sync-note]")!;
+        note.innerHTML = "No synced progress yet. Run <code>recreate login</code> once, then <code>recreate test</code> in your project folder.";
+        note.hidden = false;
+        return;
+      }
+      render(a, attempts.filter((x) => x.challenge === id));
+    })();
   </script>
 </Base>

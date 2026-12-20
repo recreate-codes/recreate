@@ -30,6 +30,14 @@ func runTest() (bool, error) {
 		return false, fmt.Errorf("missing .recreate/tester; run `recreate init` again")
 	}
 
+	// Projects made before progress sync have no id yet.
+	if p.ID == "" {
+		p.ID = newProjectID()
+		if err := p.write(); err != nil {
+			return false, err
+		}
+	}
+
 	image, err := buildImage(p)
 	if err != nil {
 		return false, err
@@ -45,6 +53,7 @@ func runTest() (bool, error) {
 	if err := run.Run(); err != nil {
 		if _, ok := err.(*exec.ExitError); ok {
 			fmt.Println("\nNot yet. Read the message above, change your code, and run `recreate test` again.")
+			syncRun(p, p.Stage, false)
 			return false, nil
 		}
 		return false, fmt.Errorf("could not run the tests: %v", err)
@@ -52,14 +61,17 @@ func runTest() (bool, error) {
 
 	if p.Stage >= len(stages) {
 		fmt.Printf("\nYou finished all %d stages of %s. Well done!\n", len(stages), p.Challenge)
+		syncRun(p, p.Stage, true)
 		return true, nil
 	}
+	passedStage := p.Stage
 	p.Stage++
 	if err := p.write(); err != nil {
 		return true, err
 	}
 	next := stages[p.Stage-1]
 	fmt.Printf("\nStage %d unlocked: %s\n  %s/%s/%s\n", p.Stage, next.Title, site(), p.Challenge, next.Slug)
+	syncRun(p, passedStage, true)
 	return true, nil
 }
 

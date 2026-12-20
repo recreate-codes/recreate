@@ -1,0 +1,4 @@
+# Copy to .dev.vars for `npm run dev:worker`. Never deploy these.
+DEV_LOGIN=1
+# To try real GitHub sign-in locally, set GITHUB_CLIENT_ID in wrangler.jsonc and:
+# GITHUB_CLIENT_SECRET=...

@@ -11,6 +11,8 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 arch=$(go env GOARCH)
 cli="$root/dist/recreate-$(go env GOOS)-$arch"
 export RECREATE_RELEASE_URL="file://$root/dist"
+# Never sync these runs to a real account, even if this machine is logged in.
+export RECREATE_NO_SYNC=1
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cd "$work"

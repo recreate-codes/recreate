@@ -1,0 +1,51 @@
+---
+import { signInHref } from "../data/site";
+// The header's Sign in button. Once /api/me says who is signed in, it becomes
+// an avatar menu with Dashboard, Settings and Sign out.
+---
+<div class="account" data-account>
+  <a class="btn btn-light btn-sm" href={signInHref} data-signin>Sign in</a>
+  <details class="account-menu" hidden data-menu>
+    <summary aria-label="Account menu"><span class="avatar" data-avatar></span></summary>
+    <div class="menu-pop">
+      <p class="menu-who"><strong data-name></strong><span data-login></span></p>
+      <a href="/dashboard">Dashboard</a>
+      <a href="/settings">Settings</a>
+      <button type="button" data-signout>Sign out</button>
+    </div>
+  </details>
+</div>
+
+<script>
+  import { me, api, signInURL } from "../lib/account";
+
+  const root = document.querySelector<HTMLElement>("[data-account]")!;
+  const signin = root.querySelector<HTMLAnchorElement>("[data-signin]")!;
+  const menu = root.querySelector<HTMLDetailsElement>("[data-menu]")!;
+  if (!location.pathname.startsWith("/signin")) signin.href = signInURL();
+
+  me().then((user) => {
+    if (!user) return;
+    signin.hidden = true;
+    menu.hidden = false;
+    const av = root.querySelector<HTMLElement>("[data-avatar]")!;
+    if (user.avatar_url) {
+      const img = document.createElement("img");
+      img.src = `${user.avatar_url}${user.avatar_url.includes("?") ? "&" : "?"}s=64`;
+      img.alt = "";
+      av.append(img);
+    } else {
+      av.textContent = user.login[0].toUpperCase();
+    }
+    root.querySelector("[data-name]")!.textContent = user.name || user.login;
+    root.querySelector("[data-login]")!.textContent = `@${user.login}`;
+  });
+
+  root.querySelector("[data-signout]")!.addEventListener("click", async () => {
+    await api("POST", "/auth/logout").catch(() => {});
+    location.href = "/";
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target as Node)) menu.open = false;
+  });
+</script>
