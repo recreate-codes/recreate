@@ -1,0 +1,38 @@
+---
+import Base from "../layouts/Base.astro";
+// One `recreate submit` upload, read back from /api/submissions/:id.
+// Only its owner can open it.
+---
+<Base title="Submission" app>
+  <div class="crumb" data-crumb></div>
+  <h1 data-title>Submission</h1>
+  <p class="muted" data-meta>Loading…</p>
+  <p class="auth-error" hidden data-error></p>
+  <div class="sub-files" data-files></div>
+  <script>
+    import { api, me, signInURL, el, cap, day } from "../lib/account";
+
+    const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
+    (async () => {
+      if (!(await me())) return location.replace(signInURL());
+      const id = new URLSearchParams(location.search).get("id") ?? "";
+      try {
+        const s = await api("GET", `/api/submissions/${encodeURIComponent(id)}`);
+        $("[data-crumb]").replaceChildren(el("a", { href: `/${s.challenge}#submissions`, text: "Back to the project" }));
+        $("[data-title]").textContent = `Stage ${s.stage} · ${cap(s.language)}`;
+        const commit = s.commit_sha ? ` · commit ${s.commit_sha.slice(0, 7)}${s.dirty ? " plus uncommitted changes" : ""}` : "";
+        $("[data-meta]").textContent = `Submitted ${day(s.created_at)} · ${s.files.length} files${commit}`;
+        for (const f of s.files as { path: string; content: string }[]) {
+          const d = el("details", { class: "sub-file" }, el("summary", { text: f.path }), el("pre", {}, el("code", { text: f.content })));
+          $("[data-files]").append(d);
+        }
+        const first = $("[data-files]").querySelector("details");
+        if (first) (first as HTMLDetailsElement).open = true;
+      } catch (err) {
+        $("[data-meta]").hidden = true;
+        $("[data-error]").textContent = (err as Error).message;
+        $("[data-error]").hidden = false;
+      }
+    })();
+  </script>
+</Base>

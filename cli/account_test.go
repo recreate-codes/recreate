@@ -18,6 +18,8 @@ type fakeSite struct {
 	runs     []run
 	failRuns int // answer 503 to this many run uploads first
 	reject   bool
+	free     bool // answer submissions with 402
+	submits  []map[string]any
 }
 
 func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -57,6 +59,18 @@ func (f *fakeSite) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		json.NewDecoder(r.Body).Decode(&rr)
 		f.runs = append(f.runs, rr)
 		w.Write([]byte(`{"ok":true}`))
+	case "/api/submissions":
+		if f.free {
+			w.WriteHeader(402)
+			w.Write([]byte(`{"error":"Submitting your code is part of Pro.","upgrade_url":"https://x/#pricing"}`))
+			return
+		}
+		var body map[string]any
+		json.NewDecoder(r.Body).Decode(&body)
+		f.submits = append(f.submits, body)
+		w.Write([]byte(`{"id":"s1","stage":3,"stage_title":"Respond to many PINGs","files":2,"url":"https://x/submission?id=s1"}`))
+	case "/api/me":
+		w.Write([]byte(`{"user":{"login":"ada","plan":"pro","plan_source":"yearly","renews_at":1800000000}}`))
 	case "/api/cli/logout":
 		w.Write([]byte(`{"ok":true}`))
 	default:

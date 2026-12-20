@@ -21,8 +21,18 @@ jobs:
           VERSION: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
           SITE_URL: ${{ vars.SITE_URL }}
+      # Pro content (reference solutions, editorials) is in the private
+      # recreate-pro repo. Set repo variable PRO_REPO (owner/recreate-pro)
+      # and secret PRO_DEPLOY_KEY (a read-only deploy key on that repo).
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PRO_REPO }}
+          ssh-key: ${{ secrets.PRO_DEPLOY_KEY }}
+          path: recreate-pro
       - name: Check every language end to end
         run: ./scripts/e2e.sh
+        env:
+          RECREATE_PRO_DIR: ${{ github.workspace }}/recreate-pro
       - name: Publish the GitHub Release
         run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
         env:

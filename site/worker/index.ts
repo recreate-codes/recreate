@@ -1,61 +1,38 @@
 // The re:Create Worker. Static pages are served straight from ./dist; this code
-// runs only for /api/* and /auth/* (see run_worker_first in wrangler.jsonc).
+// runs only for /api/*, /auth/* and /billing/checkout (see run_worker_first in
+// wrangler.jsonc). Billing is in billing.ts, Pro content and submissions in pro.ts.
 //
 // Browsers sign in with GitHub and get an HttpOnly session cookie. The CLI signs
 // in with a device code (`recreate login`) and sends a Bearer token. Tokens are
 // stored only as SHA-256 hashes.
 
-export interface Env {
-  DB: D1Database;
-  ASSETS: Fetcher;
-  GITHUB_CLIENT_ID: string;
-  GITHUB_CLIENT_SECRET?: string;
-  // "1" turns on /auth/dev?login=name, which signs in without GitHub. Local only:
-  // set it in .dev.vars, never in production.
-  DEV_LOGIN?: string;
-}
+import {
+  DAY, HttpError, json, manifest, now, randomToken, readJSON, redirect, requireSameOrigin, sha256,
+  type Auth, type Env, type Session, type User,
+} from "./http";
+import { billingCheckout, billingInfo, billingPortal, billingSession, cancelAllForDeletion, grantDevPro, stripeWebhook } from "./billing";
+import { editorial, listSubmissions, readSubmission, removeSubmissionFiles, submit } from "./pro";
 
-type User = {
-  id: number;
-  github_id: number;
-  login: string;
-  name: string | null;
-  avatar_url: string | null;
-  email: string | null;
-  plan: string;
-  created_at: number;
-};
-type Session = { token_hash: string; id: string; user_id: number; kind: "web" | "cli"; window_start: number; window_count: number };
-type Auth = { user: User; session: Session };
-type Manifest = Record<string, { title: string; stages: { slug: string; title: string; order: number }[] }>;
+export type { Env };
 
 const COOKIE = "rc_session";
-const DAY = 86400;
 const WEB_TTL = 30 * DAY;
 const CLI_TTL = 365 * DAY;
 const DEVICE_TTL = 600;
 const POLL_INTERVAL = 3;
 const RUNS_PER_MINUTE = 30;
 
-const now = () => Math.floor(Date.now() / 1000);
-
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     try {
       return await route(req, env);
     } catch (err) {
-      if (err instanceof HttpError) return json({ error: err.message }, err.status);
+      if (err instanceof HttpError) return json({ error: err.message, ...err.extra }, err.status);
       console.error(err);
       return json({ error: "Something went wrong on our side." }, 500);
     }
   },
 } satisfies ExportedHandler<Env>;
-
-class HttpError extends Error {
-  constructor(public status: number, message: string) {
-    super(message);
-  }
-}
 
 async function route(req: Request, env: Env): Promise<Response> {
   const url = new URL(req.url);
@@ -69,7 +46,10 @@ async function route(req: Request, env: Env): Promise<Response> {
 
   if (path === "/api/me" && m === "GET") {
     const auth = await authenticate(req, env);
-    return json({ user: auth ? publicUser(auth.user) : null });
+    if (!auth) return json({ user: null });
+    // Plus when Pro renews or ends and whether a renewal failed, for the header and `recreate whoami`.
+    const b = await billingInfo(env, auth.user);
+    return json({ user: { ...publicUser(auth.user), plan: b.plan, plan_source: b.source, renews_at: b.renews_at, pro_until: b.pro_until, payment_failed: b.payment_failed } });
   }
   if (path === "/api/me" && m === "DELETE") return deleteAccount(req, env);
   if (path === "/api/progress" && m === "GET") return progress(req, env, url);
@@ -83,34 +63,24 @@ async function route(req: Request, env: Env): Promise<Response> {
   if (path === "/api/cli/token" && m === "POST") return deviceToken(req, env);
   if (path === "/api/cli/logout" && m === "POST") return cliLogout(req, env);
 
+  // Billing. Checkout is a plain link, so signed-out visitors can be sent to sign in first.
+  if (path === "/billing/checkout" && m === "GET") return billingCheckout(env, url, await authenticate(req, env, ["web"]));
+  if (path === "/api/billing" && m === "GET") return json(await billingInfo(env, (await requireAuth(req, env, ["web"])).user));
+  if (path === "/api/billing/session" && m === "GET") return billingSession(env, url, await requireAuth(req, env, ["web"]));
+  if (path === "/api/billing/portal" && m === "POST") return billingPortal(env, url, await requireAuth(req, env, ["web"]));
+  if (path === "/api/stripe/webhook" && m === "POST") return stripeWebhook(req, env);
+
+  // Pro content and `recreate submit`.
+  if (path === "/api/pro/editorial" && m === "GET") return editorial(req, env, url, await authenticate(req, env, ["web"]));
+  if (path === "/api/submissions" && m === "POST") return submit(req, env, await requireAuth(req, env, ["cli"]));
+  if (path === "/api/submissions" && m === "GET") return listSubmissions(env, url, await requireAuth(req, env));
+  if (path.startsWith("/api/submissions/") && m === "GET") return readSubmission(env, path.slice("/api/submissions/".length), await requireAuth(req, env));
+
   if (path.startsWith("/api/") || path.startsWith("/auth/")) return json({ error: "Not found." }, 404);
   return env.ASSETS.fetch(req);
 }
 
 // ---------- helpers ----------
-
-function json(body: unknown, status = 200, headers: HeadersInit = {}): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers },
-  });
-}
-
-function redirect(to: string, headers: Record<string, string | string[]> = {}): Response {
-  const h = new Headers({ location: to, "cache-control": "no-store" });
-  for (const [k, v] of Object.entries(headers)) for (const one of [v].flat()) h.append(k, one);
-  return new Response(null, { status: 302, headers: h });
-}
-
-function randomToken(bytes = 32): string {
-  const b = crypto.getRandomValues(new Uint8Array(bytes));
-  return btoa(String.fromCharCode(...b)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-}
-
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
 
 // No 0/O, 1/I/L, so the code is easy to read off a terminal.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -137,23 +107,6 @@ function cookie(name: string, value: string, maxAge: number): string {
 function safeNext(next: string | null): string {
   if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/dashboard";
   return next;
-}
-
-// Cookie-authenticated writes must come from our own pages.
-function requireSameOrigin(req: Request) {
-  const origin = req.headers.get("origin");
-  const site = req.headers.get("sec-fetch-site");
-  if (origin ? origin !== new URL(req.url).origin : site !== null && site !== "same-origin") {
-    throw new HttpError(403, "Cross-site request refused.");
-  }
-}
-
-async function readJSON<T>(req: Request): Promise<T> {
-  try {
-    return (await req.json()) as T;
-  } catch {
-    throw new HttpError(400, "Send a JSON body.");
-  }
 }
 
 function publicUser(u: User) {
@@ -287,6 +240,8 @@ async function devLogin(req: Request, env: Env, url: URL): Promise<Response> {
   let h = 0;
   for (const c of login) h = (h * 31 + c.charCodeAt(0)) | 0;
   const userId = await upsertUser(env, { id: -Math.abs(h) - 1, login, name: login, avatar_url: null, email: null });
+  // &plan=pro gives this test user Pro without Stripe.
+  if (url.searchParams.get("plan") === "pro") await grantDevPro(env, userId);
   return signedIn(env, userId, safeNext(url.searchParams.get("next")), req);
 }
 
@@ -384,18 +339,6 @@ async function cliLogout(req: Request, env: Env): Promise<Response> {
 }
 
 // ---------- progress ----------
-
-let manifestCache: { at: number; data: Manifest } | null = null;
-
-// The stage list comes from the built site (src/pages/progress-manifest.json.ts),
-// so it always matches the pages that are deployed.
-async function manifest(env: Env, req: Request): Promise<Manifest> {
-  if (manifestCache && Date.now() - manifestCache.at < 60_000) return manifestCache.data;
-  const res = await env.ASSETS.fetch(new Request(new URL("/progress-manifest.json", req.url)));
-  if (!res.ok) throw new Error(`progress-manifest.json: ${res.status}`);
-  manifestCache = { at: Date.now(), data: (await res.json()) as Manifest };
-  return manifestCache.data;
-}
 
 type RunBody = { project_id?: string; challenge?: string; language?: string; stage?: number; passed?: boolean; at?: number; cli_version?: string };
 
@@ -515,7 +458,14 @@ async function deleteAccount(req: Request, env: Env): Promise<Response> {
   const { user } = await requireAuth(req, env, ["web"]);
   const body = await readJSON<{ confirm?: string }>(req);
   if (body.confirm !== user.login) throw new HttpError(400, "Type your GitHub username to confirm.");
+  // Stop any renewal first, so nobody is charged for an account that's gone.
+  await cancelAllForDeletion(env, user);
+  await removeSubmissionFiles(env, user.id);
   await env.DB.batch([
+    env.DB.prepare("DELETE FROM submissions WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM subscriptions WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM purchases WHERE user_id = ?").bind(user.id),
+    env.DB.prepare("DELETE FROM pro_grants WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM stage_completions WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM attempts WHERE user_id = ?").bind(user.id),
     env.DB.prepare("DELETE FROM sessions WHERE user_id = ?").bind(user.id),

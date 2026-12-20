@@ -27,14 +27,67 @@ const { Content } = await render(entry);
   <h1>{entry.data.title}</h1>
   <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{entry.data.difficulty[0].toUpperCase() + entry.data.difficulty.slice(1)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
   <Content components={{ Callout }} />
+  <section class="solution" data-solution hidden>
+    <div class="solution-head"><h2>Solution</h2><span class="pro-badge">PRO</span></div>
+    <div class="solution-body" data-sol-body hidden>
+      <div class="solution-video" data-sol-video hidden></div>
+      <div data-sol-html></div>
+    </div>
+    <div class="solution-lock" data-sol-lock hidden>
+      <p class="solution-teaser" data-sol-teaser hidden></p>
+      <p data-sol-what>A written walkthrough of this stage, step by step.</p>
+      <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
+    </div>
+  </section>
   <nav class="pager">
     {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
     {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
   </nav>
   <div hidden data-stage-page data-challenge={challenge} data-slug={entry.data.slug} data-order={entry.data.order}></div>
   <script>
-    import { progress, pickAttempt } from "../../lib/account";
+    import { progress, pickAttempt, signInURL } from "../../lib/account";
     const d = document.querySelector<HTMLElement>("[data-stage-page]")!.dataset;
+
+    // The Solution section. Pages are the same for everyone; the Worker sends
+    // the editorial only to Pro users. No editorial yet: the section stays hidden.
+    (async () => {
+      const box = document.querySelector<HTMLElement>("[data-solution]")!;
+      const q = (s: string) => box.querySelector<HTMLElement>(s)!;
+      let r: Response;
+      try {
+        r = await fetch(`/api/pro/editorial?challenge=${encodeURIComponent(d.challenge!)}&stage=${encodeURIComponent(d.slug!)}`);
+      } catch {
+        return;
+      }
+      const data = await r.json().catch(() => ({}));
+      if (r.ok) {
+        q("[data-sol-html]").innerHTML = data.html;
+        if (data.video) {
+          const frame = Object.assign(document.createElement("iframe"), { src: data.video.iframe, title: "Video solution", loading: "lazy" });
+          frame.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";
+          frame.allowFullscreen = true;
+          q("[data-sol-video]").append(frame);
+          q("[data-sol-video]").hidden = false;
+        }
+        q("[data-sol-body]").hidden = false;
+      } else if (r.status === 402) {
+        if (data.teaser) {
+          q("[data-sol-teaser]").textContent = data.teaser;
+          q("[data-sol-teaser]").hidden = false;
+        }
+        q("[data-sol-what]").textContent = data.has_video
+          ? "A video solution and a written walkthrough of this stage, step by step."
+          : "A written walkthrough of this stage, step by step.";
+        if (!data.signed_in) {
+          const cta = q("[data-sol-cta]") as HTMLAnchorElement;
+          cta.textContent = "Sign in to unlock";
+          cta.href = signInURL();
+        }
+        q("[data-sol-lock]").hidden = false;
+      } else return;
+      box.hidden = false;
+    })();
+
     progress(d.challenge).then((attempts) => {
       const a = attempts && pickAttempt(attempts, d.challenge!);
       if (!a) return;

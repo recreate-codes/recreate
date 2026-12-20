@@ -5,8 +5,15 @@
 # `recreate test`. Needs Docker.
 #   CHALLENGES  challenges to check (default: all)
 #   LANGS       languages to check (default: every language with a solution)
+#   RECREATE_PRO_DIR  the private recreate-pro repo, which holds the reference
+#               solutions at solutions/<challenge>/<language> (default: ../recreate-pro)
 set -eu
 root="$(cd "$(dirname "$0")/.." && pwd)"
+pro="${RECREATE_PRO_DIR:-$root/../recreate-pro}"
+if [ ! -d "$pro/solutions" ]; then
+  echo "No reference solutions at $pro/solutions. Clone the private recreate-pro repo next to this one, or set RECREATE_PRO_DIR." >&2
+  exit 1
+fi
 [ -d "$root/dist" ] || "$root/scripts/package.sh" >/dev/null
 arch=$(go env GOARCH)
 cli="$root/dist/recreate-$(go env GOOS)-$arch"
@@ -18,15 +25,16 @@ trap 'rm -rf "$work"' EXIT
 cd "$work"
 
 for challenge in ${CHALLENGES:-$(ls "$root/challenges")}; do
-  for lang in ${LANGS:-$(ls "$root/challenges/$challenge/solutions")}; do
-    [ -d "$root/challenges/$challenge/solutions/$lang" ] || continue
+  [ -d "$pro/solutions/$challenge" ] || { echo "FAIL: no reference solution for $challenge in $pro/solutions"; exit 1; }
+  for lang in ${LANGS:-$(ls "$pro/solutions/$challenge")}; do
+    [ -d "$pro/solutions/$challenge/$lang" ] || continue
     echo "=== $challenge / $lang"
     "$cli" init "$challenge" --language "$lang"
     cd "recreate-$challenge-$lang"
     if "$cli" test >/dev/null 2>&1; then
       echo "FAIL: the untouched $lang template passed stage 1"; exit 1
     fi
-    cp -R "$root/challenges/$challenge/solutions/$lang/app/." app/
+    cp -R "$pro/solutions/$challenge/$lang/app/." app/
     stages=$(grep -c '"slug"' .recreate/stages.json)
     # Step through the first stages one by one to check each unlocks the
     # next. Long challenges then jump to the last stage, which reruns all.

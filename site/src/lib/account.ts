@@ -2,7 +2,20 @@
 // personal is fetched after load. With no Worker (plain `astro dev`) the calls
 // fail and pages behave as signed out.
 
-export type User = { login: string; name: string | null; avatar_url: string | null; plan: string; created_at: number };
+export type User = {
+  login: string;
+  name: string | null;
+  avatar_url: string | null;
+  plan: "free" | "pro";
+  // How they got Pro: monthly, yearly, lifetime or grant (given by hand).
+  plan_source: string | null;
+  renews_at: number | null;
+  // Set when Pro is ending (cancelled, or a time-limited grant).
+  pro_until: number | null;
+  // A renewal failed and Stripe is retrying.
+  payment_failed: boolean;
+  created_at: number;
+};
 export type Attempt = {
   project_id: string;
   challenge: string;
@@ -64,6 +77,14 @@ export function rememberAttempt(challenge: string, projectId: string) {
   try {
     localStorage.setItem(`recreate:${challenge}:attempt`, projectId);
   } catch {}
+}
+
+export const day = (t: number) => new Date(t * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+
+// Opens Stripe's Billing Portal (card, invoices, cancel, Monthly and Yearly).
+export async function openBillingPortal() {
+  const { url } = await api("POST", "/api/billing/portal");
+  location.href = url;
 }
 
 export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
