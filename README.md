@@ -21,6 +21,11 @@ with no network, and unlocks the next stage when every stage so far passes.
 Progress lives in the project's `recreate.toml`. Learners who sign in also sync
 it to their account (see below).
 
+`recreate update` replaces the CLI with the latest release's build for the
+computer it runs on. It reads `version.txt` from the latest release, checks the
+download against `checksums.txt`, and swaps the file in place (`--check` only
+reports; `--force` also replaces a `dev` build).
+
 ## Accounts and progress sync
 
 Signing in is optional. Learners sign in on the site with GitHub, then run
