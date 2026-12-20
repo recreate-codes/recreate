@@ -99,10 +99,8 @@ const { Content } = await render(entry);
     // Remembers where the learner is, for the Resume button on the project page.
     try {
       localStorage.setItem(`recreate:${challenge}:last`, slug);
-      const key = `recreate:${challenge}:seen`;
-      const seen = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
-      seen.add(slug);
-      localStorage.setItem(key, JSON.stringify([...seen]));
+      // Older versions kept a list of visited stages here; clear it.
+      localStorage.removeItem(`recreate:${challenge}:seen`);
     } catch {}
   </script>
 </Base>
