@@ -3,6 +3,7 @@
 //	recreate init <challenge> [--language <language>] [directory]
 //	recreate test
 //	recreate submit
+//	recreate update
 package main
 
 import (
@@ -26,6 +27,7 @@ Usage:
   recreate login                                       save your progress online
   recreate logout                                      forget the login on this computer
   recreate whoami                                      show who you're logged in as
+  recreate update [--check]                            get the latest version of recreate
 
 Example:
   recreate init kv                    asks which language
@@ -39,6 +41,7 @@ func main() {
 		fmt.Print(usage)
 		os.Exit(2)
 	}
+	removeOldExecutable()
 	var err error
 	switch os.Args[1] {
 	case "init":
@@ -57,6 +60,8 @@ func main() {
 		err = runLogout()
 	case "whoami":
 		err = runWhoami()
+	case "update", "upgrade":
+		err = runUpdate(os.Args[2:])
 	case "version", "--version", "-v":
 		fmt.Println("recreate", version)
 	case "help", "--help", "-h":
