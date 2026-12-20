@@ -31,6 +31,10 @@
 		{
 			"binding": "PRO",
 			"bucket_name": "recreate-pro"
+		},
+		{
+			"bucket_name": "recreate-pro",
+			"binding": "recreate_pro"
 		}
 	],
 	// Secrets, set with `npx wrangler secret put <NAME>`: GITHUB_CLIENT_SECRET,
@@ -38,9 +42,9 @@
 	"vars": {
 		"GITHUB_CLIENT_ID": "Ov23li1QzxiomrRV3MHG",
 		// Stripe price ids (price_...) for the three Pro plans.
-		"STRIPE_PRICE_MONTHLY": "",
-		"STRIPE_PRICE_YEARLY": "",
-		"STRIPE_PRICE_LIFETIME": "",
+		"STRIPE_PRICE_MONTHLY": "price_1Uof2xG2GCdDhwuvnih3RmVy",
+		"STRIPE_PRICE_YEARLY": "price_1Uof2xG2GCdDhwuvPc6rfDTc",
+		"STRIPE_PRICE_LIFETIME": "price_1Uof2xG2GCdDhwuvyj4MzAwe",
 		// "1" to charge tax with Stripe Tax.
 		"STRIPE_AUTOMATIC_TAX": "",
 		// From customer-<code>.cloudflarestream.com in the Stream dashboard.
