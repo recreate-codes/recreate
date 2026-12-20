@@ -1,0 +1,100 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Connect your terminal" app>
+  <section class="auth-card" data-activate>
+    <h1>Connect your terminal</h1>
+    <div data-step="loading"><p class="muted">Checking…</p></div>
+
+    <div data-step="signin" hidden>
+      <p class="muted">Sign in first, then approve the terminal that ran <code>recreate login</code>.</p>
+      <a class="btn btn-light" data-signin href="/signin">Sign in</a>
+    </div>
+
+    <form data-step="enter" hidden>
+      <p class="muted">Type the code your terminal shows.</p>
+      <input class="code-input" name="code" autocomplete="off" spellcheck="false" placeholder="ABCD-2345" maxlength="9" required />
+      <button class="btn btn-blue" type="submit">Continue</button>
+    </form>
+
+    <div data-step="confirm" hidden>
+      <p class="muted">Check that this code matches the one in your terminal.</p>
+      <p class="code-show" data-code></p>
+      <p>Approve <strong data-device></strong> to save progress to <strong data-login></strong>?</p>
+      <div class="ctas ctas-left">
+        <button class="btn btn-blue" type="button" data-approve>Approve</button>
+        <button class="btn btn-ghost" type="button" data-deny>Cancel</button>
+      </div>
+    </div>
+
+    <div data-step="done" hidden>
+      <p class="ok-line">Terminal connected.</p>
+      <p class="muted">Go back to your terminal. From now on <code>recreate test</code> saves your progress. You can close this tab.</p>
+      <a class="btn btn-ghost" href="/dashboard">Open your dashboard</a>
+    </div>
+
+    <div data-step="denied" hidden>
+      <p>Cancelled. Nothing was connected.</p>
+    </div>
+
+    <p class="auth-error" hidden data-error></p>
+  </section>
+  <script>
+    import { me, api, signInURL } from "../lib/account";
+
+    const root = document.querySelector<HTMLElement>("[data-activate]")!;
+    const show = (step: string) => root.querySelectorAll<HTMLElement>("[data-step]").forEach((s) => (s.hidden = s.dataset.step !== step));
+    const errBox = root.querySelector<HTMLElement>("[data-error]")!;
+    const fail = (msg: string) => {
+      errBox.textContent = msg;
+      errBox.hidden = false;
+    };
+    const q = new URLSearchParams(location.search);
+    let code = (q.get("code") || "").toUpperCase();
+
+    async function load() {
+      errBox.hidden = true;
+      try {
+        const info = await api("GET", `/api/cli/device?code=${encodeURIComponent(code)}`);
+        if (info.status !== "pending") {
+          show(info.status === "approved" ? "done" : "denied");
+          return;
+        }
+        root.querySelector("[data-code]")!.textContent = code;
+        root.querySelector("[data-device]")!.textContent = info.device_name;
+        show("confirm");
+      } catch (e) {
+        show("enter");
+        fail((e as Error).message);
+      }
+    }
+
+    me().then((user) => {
+      if (!user) {
+        root.querySelector<HTMLAnchorElement>("[data-signin]")!.href = signInURL();
+        show("signin");
+        return;
+      }
+      root.querySelector("[data-login]")!.textContent = `@${user.login}`;
+      if (code) load();
+      else show("enter");
+    });
+
+    root.querySelector("form")!.addEventListener("submit", (e) => {
+      e.preventDefault();
+      code = String(new FormData(e.target as HTMLFormElement).get("code") || "").trim().toUpperCase();
+      history.replaceState(null, "", `?code=${encodeURIComponent(code)}`);
+      load();
+    });
+    for (const [sel, approve] of [["[data-approve]", true], ["[data-deny]", false]] as const) {
+      root.querySelector(sel)!.addEventListener("click", async () => {
+        try {
+          const r = await api("POST", "/api/cli/approve", { code, approve });
+          show(r.status === "approved" ? "done" : "denied");
+        } catch (e) {
+          fail((e as Error).message);
+        }
+      });
+    }
+  </script>
+</Base>

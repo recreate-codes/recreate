@@ -1,0 +1,101 @@
+---
+import Base from "../layouts/Base.astro";
+---
+<Base title="Settings" app>
+  <h1>Settings</h1>
+  <p class="muted" data-loading>Loading…</p>
+  <div data-body hidden>
+    <section class="settings-block">
+      <h2>Account</h2>
+      <div class="profile">
+        <span class="avatar avatar-lg" data-s-avatar></span>
+        <div><strong data-s-name></strong><br /><span class="muted" data-s-login></span></div>
+      </div>
+      <p class="muted">Signed in with GitHub. Your name and avatar update each time you sign in.</p>
+    </section>
+
+    <section class="settings-block">
+      <h2>Signed-in browsers and terminals</h2>
+      <p class="muted">Terminals are connected with <code>recreate login</code>. Revoke one you no longer use.</p>
+      <ul class="session-list" data-sessions></ul>
+    </section>
+
+    <section class="settings-block danger">
+      <h2>Delete account</h2>
+      <p class="muted">Deletes your account and all synced progress. Your project folders and your code stay on your computer.</p>
+      <form data-delete>
+        <label><span>Type <strong data-s-confirm></strong> to confirm</span>
+          <input name="confirm" autocomplete="off" spellcheck="false" required />
+        </label>
+        <button class="btn btn-danger" type="submit">Delete my account</button>
+      </form>
+      <p class="auth-error" hidden data-error></p>
+    </section>
+  </div>
+  <script>
+    import { me, api, signInURL, el } from "../lib/account";
+
+    const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
+    const ago = (t: number) => {
+      const s = Date.now() / 1000 - t;
+      if (s < 3600) return "within the last hour";
+      if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+      return `${Math.floor(s / 86400)} days ago`;
+    };
+
+    async function loadSessions() {
+      const { sessions } = await api("GET", "/api/sessions");
+      const list = $("[data-sessions]");
+      list.replaceChildren();
+      for (const s of sessions) {
+        const info = el(
+          "div",
+          {},
+          el("strong", { text: `${s.kind === "cli" ? "Terminal" : "Browser"} · ${s.device ?? "Unknown"}` }),
+          el("br"),
+          el("span", { class: "muted", text: s.current ? "This browser" : `Last used ${ago(s.last_used_at)}` }),
+        );
+        const li = el("li", {}, info);
+        if (!s.current) {
+          const b = el("button", { class: "btn btn-ghost btn-sm", type: "button", text: "Revoke" });
+          b.addEventListener("click", async () => {
+            await api("DELETE", `/api/sessions/${encodeURIComponent(s.id)}`);
+            li.remove();
+          });
+          li.append(b);
+        }
+        list.append(li);
+      }
+    }
+
+    (async () => {
+      const user = await me();
+      if (!user) {
+        location.replace(signInURL("/settings"));
+        return;
+      }
+      $("[data-s-name]").textContent = user.name || user.login;
+      $("[data-s-login]").textContent = `@${user.login}`;
+      $("[data-s-confirm]").textContent = user.login;
+      const av = $("[data-s-avatar]");
+      if (user.avatar_url) av.append(Object.assign(document.createElement("img"), { src: user.avatar_url, alt: "" }));
+      else av.textContent = user.login[0].toUpperCase();
+      await loadSessions();
+      $("[data-loading]").hidden = true;
+      $("[data-body]").hidden = false;
+    })();
+
+    $("[data-delete]").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const confirm = String(new FormData(e.target as HTMLFormElement).get("confirm") || "");
+      try {
+        await api("DELETE", "/api/me", { confirm });
+        location.href = "/";
+      } catch (err) {
+        const box = $("[data-error]");
+        box.textContent = (err as Error).message;
+        box.hidden = false;
+      }
+    });
+  </script>
+</Base>

@@ -21,6 +21,9 @@ const usage = `re:Create — build real systems from scratch.
 Usage:
   recreate init <challenge> [--language <lang>] [dir]   start a new project
   recreate test                                        test your code (run inside a project)
+  recreate login                                       save your progress online
+  recreate logout                                      forget the login on this computer
+  recreate whoami                                      show who you're logged in as
 
 Example:
   recreate init kv                    asks which language
@@ -44,6 +47,12 @@ func main() {
 		if err == nil && !passed {
 			os.Exit(1)
 		}
+	case "login":
+		err = runLogin(os.Args[2:])
+	case "logout":
+		err = runLogout()
+	case "whoami":
+		err = runWhoami()
 	case "version", "--version", "-v":
 		fmt.Println("recreate", version)
 	case "help", "--help", "-h":

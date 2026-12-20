@@ -25,12 +25,23 @@ const { Content } = await render(entry);
     <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{challengeEntry?.data.system ?? challengeEntry?.data.title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
   </div>
   <h1>{entry.data.title}</h1>
-  <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{entry.data.difficulty[0].toUpperCase() + entry.data.difficulty.slice(1)}</span></p>
+  <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{entry.data.difficulty[0].toUpperCase() + entry.data.difficulty.slice(1)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
   <Content components={{ Callout }} />
   <nav class="pager">
     {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
     {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
   </nav>
+  <div hidden data-stage-page data-challenge={challenge} data-slug={entry.data.slug} data-order={entry.data.order}></div>
+  <script>
+    import { progress, pickAttempt } from "../../lib/account";
+    const d = document.querySelector<HTMLElement>("[data-stage-page]")!.dataset;
+    progress(d.challenge).then((attempts) => {
+      const a = attempts && pickAttempt(attempts, d.challenge!);
+      if (!a) return;
+      if (a.completed.some((c) => c.slug === d.slug)) document.querySelector<HTMLElement>('[data-badge="done"]')!.hidden = false;
+      else if (!a.finished_at && a.current_stage === Number(d.order)) document.querySelector<HTMLElement>('[data-badge="current"]')!.hidden = false;
+    });
+  </script>
   <script is:inline define:vars={{ challenge, slug: entry.data.slug }}>
     // Remembers where the learner is, for the Resume button on the project page.
     try {

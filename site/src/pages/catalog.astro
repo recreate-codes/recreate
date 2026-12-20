@@ -19,7 +19,7 @@ const projects = await getProjects();
   </section>
   <section class="wrap catalog catalog-live">
     {projects.map((p) => (
-      <a class="project-card" href={`/${p.id}`}>
+      <a class="project-card" href={`/${p.id}`} data-card={p.id} data-total={p.stages.length}>
         <div class="soon-top">
           {p.entry.data.icon && <span class="icon-box"><Logo name={p.entry.data.icon} size={28} /></span>}
           <span class="chip chip-ok">Available now</span>
@@ -31,6 +31,7 @@ const projects = await getProjects();
           <span class="chip">{p.modules.length} modules · {p.stages.length} stages</span>
           <span class="chip">{p.entry.data.languages.map(cap).join(" · ")}</span>
         </div>
+        <div class="card-progress" hidden><div class="bar"><span></span></div><span class="card-count"></span></div>
         <span class="card-cta">View project →</span>
       </a>
     ))}
@@ -47,4 +48,20 @@ const projects = await getProjects();
       </div>
     ))}
   </section>
+  <script>
+    import { progress, pickAttempt, cap } from "../lib/account";
+    progress().then((attempts) => {
+      if (!attempts) return;
+      for (const card of document.querySelectorAll<HTMLElement>("[data-card]")) {
+        const a = pickAttempt(attempts, card.dataset.card!);
+        if (!a) continue;
+        const total = Number(card.dataset.total);
+        const box = card.querySelector<HTMLElement>(".card-progress")!;
+        box.querySelector<HTMLElement>(".bar span")!.style.width = `${Math.round((a.completed.length / total) * 100)}%`;
+        box.querySelector<HTMLElement>(".card-count")!.textContent = `${a.completed.length} / ${total} stages · ${cap(a.language)}`;
+        box.hidden = false;
+        card.querySelector<HTMLElement>(".card-cta")!.textContent = a.finished_at ? "Finished · View project →" : "Resume →";
+      }
+    });
+  </script>
 </Base>

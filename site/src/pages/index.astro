@@ -42,7 +42,7 @@ const floats = [
         <a class="btn btn-blue" href="/catalog">Start building for free</a>
         <a class="btn btn-ghost" href="#how">See how it works</a>
       </div>
-      <p class="fineprint">Free to start · No account needed · {kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")}</p>
+      <p class="fineprint">Free to start · No account needed · Sign in to sync progress · {kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")}</p>
       <div class="terminal" role="img" aria-label="A terminal running recreate init and recreate test">
         <div class="terminal-bar"><span></span><span></span><span></span></div>
 <pre><span class="t-dim">$</span> recreate init kv
@@ -172,7 +172,7 @@ Created recreate-kv-python/
     <div class="wrap faq">
       <p class="eyebrow">FAQ</p>
       <h2 class="section-title">Questions</h2>
-      <details open><summary>Is it really free?</summary><p>Yes. Every challenge, local tests and progress tracking are free, with no account needed. Pro adds video and written solutions, code review and an AI tutor.</p></details>
+      <details open><summary>Is it really free?</summary><p>Yes. Every challenge, local tests and progress tracking are free. You don't need an account to start; sign in with GitHub when you want your progress synced across computers. Pro adds video and written solutions, code review and an AI tutor.</p></details>
       <details><summary>What's the difference between the Pro plans?</summary><p>Nothing but how you pay. Monthly and yearly renew until you cancel. Lifetime is one payment.</p></details>
       <details><summary>What do I need installed?</summary><p>Docker and the <code>recreate</code> command. Your language's toolchain runs inside Docker. See <a href="/install">Install</a>.</p></details>
       <details><summary>Which languages can I use?</summary><p>{kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")} today. <code>recreate init</code> asks which one you want, or pass <code>--language</code>.</p></details>

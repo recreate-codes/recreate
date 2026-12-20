@@ -16,6 +16,7 @@ const configName = "recreate.toml"
 // project is the contents of recreate.toml.
 type project struct {
 	dir       string
+	ID        string // a random UUID that names this project folder on the site
 	Challenge string
 	Language  string
 	Stage     int
@@ -27,8 +28,8 @@ type stageInfo struct {
 }
 
 func (p *project) write() error {
-	body := fmt.Sprintf("# Managed by the recreate CLI.\nchallenge = %q\nlanguage = %q\nstage = %d\n",
-		p.Challenge, p.Language, p.Stage)
+	body := fmt.Sprintf("# Managed by the recreate CLI.\nid = %q\nchallenge = %q\nlanguage = %q\nstage = %d\n",
+		p.ID, p.Challenge, p.Language, p.Stage)
 	return os.WriteFile(filepath.Join(p.dir, configName), []byte(body), 0o644)
 }
 
@@ -70,6 +71,8 @@ func readProject(dir string) (*project, error) {
 		}
 		key, val = strings.TrimSpace(key), strings.Trim(strings.TrimSpace(val), `"`)
 		switch key {
+		case "id":
+			p.ID = val
 		case "challenge":
 			p.Challenge = val
 		case "language":

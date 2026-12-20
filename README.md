@@ -18,7 +18,52 @@ own computer, in Docker, driven by the `recreate` CLI.
 latest release, creates `recreate-kv-python/`, and makes the first git commit.
 `recreate test` builds the project's `Dockerfile`, runs the tester in a container
 with no network, and unlocks the next stage when every stage so far passes.
-Progress lives in the project's `recreate.toml`.
+Progress lives in the project's `recreate.toml`. Learners who sign in also sync
+it to their account (see below).
+
+## Accounts and progress sync
+
+Signing in is optional. Learners sign in on the site with GitHub, then run
+`recreate login` once. After that, every `recreate test` sends the challenge,
+language, stage and pass or fail (never code) to `POST /api/runs`, and the site
+shows ticks on the project page, progress in the catalog, and a dashboard.
+
+| Part | Where |
+| --- | --- |
+| API (sign-in, device login, runs, progress, settings) | `site/worker/index.ts`, a Worker that runs only for `/api/*` and `/auth/*` |
+| Database | Cloudflare D1, tables in `site/migrations/` |
+| Pages | `signin`, `activate`, `dashboard`, `settings` in `site/src/pages/`; browser code in `site/src/lib/account.ts` |
+| CLI | `recreate login`, `logout`, `whoami` in `cli/account.go`; run upload and offline queue in `cli/sync.go` |
+
+Each project folder gets a random `id` in `recreate.toml`, so the same challenge
+in two languages is tracked separately. Runs that can't be sent wait in
+`.recreate/pending-runs.json` and go with the next run. The CLI keeps its token
+in `~/.config/recreate/credentials.json` (mode 600); the server stores only hashes.
+
+Run it locally with a fake GitHub user:
+
+```sh
+cd site
+cp .dev.vars.example .dev.vars          # turns on /auth/dev?login=<name>
+npm run dev:worker                      # site + API on http://localhost:8787
+npm run test:api                        # in another terminal: checks the API end to end
+```
+
+Then open `http://localhost:8787/auth/dev?login=me`, and point the CLI at it with
+`RECREATE_SITE_URL=http://localhost:8787 recreate login`.
+
+One-time production setup:
+
+1. `cd site && npx wrangler d1 create recreate`, and put the printed id in
+   `wrangler.jsonc` as `database_id`.
+2. Create a GitHub OAuth app (GitHub → Settings → Developer settings → OAuth Apps).
+   Homepage URL: your `SITE_URL`. Callback URL: `SITE_URL/auth/github/callback`.
+3. Put its client id in `wrangler.jsonc` as `GITHUB_CLIENT_ID`, and its secret in
+   with `npx wrangler secret put GITHUB_CLIENT_SECRET`.
+4. Push to `main`. The deploy workflow applies migrations, then deploys.
+
+The CLI must be built with `-X main.siteURL=` set to the same site (the release
+workflow does this from `SITE_URL`), because that's where it logs in and syncs.
 
 ## Develop
 
