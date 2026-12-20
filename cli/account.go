@@ -80,6 +80,7 @@ var apiClient = &http.Client{Timeout: 15 * time.Second}
 type apiError struct {
 	Status int
 	Code   string
+	Body   []byte // the whole answer, for extra fields such as upgrade_url
 }
 
 func (e *apiError) Error() string {
@@ -91,6 +92,10 @@ func (e *apiError) Error() string {
 
 // callAPI sends a JSON request to the site and decodes a JSON answer into out.
 func callAPI(method, path, token string, body, out any) error {
+	return callAPIWith(apiClient, method, path, token, body, out)
+}
+
+func callAPIWith(client *http.Client, method, path, token string, body, out any) error {
 	var rd io.Reader
 	if body != nil {
 		b, _ := json.Marshal(body)
@@ -108,7 +113,7 @@ func callAPI(method, path, token string, body, out any) error {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	resp, err := apiClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}
@@ -119,7 +124,7 @@ func callAPI(method, path, token string, body, out any) error {
 			Error string `json:"error"`
 		}
 		_ = json.Unmarshal(data, &e)
-		return &apiError{Status: resp.StatusCode, Code: e.Error}
+		return &apiError{Status: resp.StatusCode, Code: e.Error, Body: data}
 	}
 	if out != nil {
 		return json.Unmarshal(data, out)
@@ -218,7 +223,11 @@ func runWhoami() error {
 	}
 	var me struct {
 		User *struct {
-			Login string `json:"login"`
+			Login      string `json:"login"`
+			Plan       string `json:"plan"`
+			PlanSource string `json:"plan_source"`
+			RenewsAt   int64  `json:"renews_at"`
+			ProUntil   int64  `json:"pro_until"`
 		} `json:"user"`
 	}
 	if err := callAPI("GET", "/api/me", c.Token, nil, &me); err != nil {
@@ -228,9 +237,23 @@ func runWhoami() error {
 	if me.User == nil {
 		return errors.New("your login has expired or was revoked. Run `recreate logout`, then `recreate login`")
 	}
-	fmt.Printf("@%s on %s\n", me.User.Login, siteKey())
+	plan := "Free"
+	if me.User.Plan == "pro" {
+		plan = "Pro"
+		switch {
+		case me.User.PlanSource == "lifetime":
+			plan = "Pro, lifetime"
+		case me.User.RenewsAt > 0:
+			plan = "Pro, renews " + date(me.User.RenewsAt)
+		case me.User.ProUntil > 0:
+			plan = "Pro until " + date(me.User.ProUntil)
+		}
+	}
+	fmt.Printf("@%s on %s (%s)\n", me.User.Login, siteKey(), plan)
 	return nil
 }
+
+func date(unix int64) string { return time.Unix(unix, 0).Format("2 Jan 2006") }
 
 func openBrowser(url string) error {
 	if os.Getenv("RECREATE_NO_BROWSER") != "" {

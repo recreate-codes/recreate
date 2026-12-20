@@ -1,0 +1,55 @@
+---
+import Base from "../../layouts/Base.astro";
+// Stripe Checkout returns here with ?session_id=cs_... The page asks the
+// Worker to confirm the payment, which also records it if Stripe's webhook
+// hasn't arrived yet.
+---
+<Base title="Welcome to Pro" app>
+  <div class="auth-card">
+    <h1>Thanks!</h1>
+    <p class="muted" data-wait>Confirming your payment with Stripe…</p>
+    <div data-done hidden>
+      <p class="ok-line">You're Pro.</p>
+      <p data-detail class="muted"></p>
+      <p>Every stage page now has a Solution section with the written editorial and the video. In a project folder, <code>recreate submit</code> saves your code to your account.</p>
+      <p><a class="btn btn-blue" href="/dashboard" data-next>Back to building</a></p>
+    </div>
+    <p class="auth-error" hidden data-error></p>
+  </div>
+  <script>
+    import { api, day, signInURL, me } from "../../lib/account";
+
+    const $ = (s: string) => document.querySelector<HTMLElement>(s)!;
+    const id = new URLSearchParams(location.search).get("session_id");
+
+    function fail(text: string) {
+      $("[data-wait]").hidden = true;
+      $("[data-error]").textContent = text;
+      $("[data-error]").hidden = false;
+    }
+
+    (async () => {
+      if (!(await me())) return location.replace(signInURL());
+      if (!id) return fail("This page needs a checkout to confirm. Your plan is on the Settings page.");
+      // Card payments complete at once; some methods take a moment.
+      for (let i = 0; i < 10; i++) {
+        try {
+          const r = await api("GET", `/api/billing/session?id=${encodeURIComponent(id)}`);
+          if (r.plan === "pro") {
+            $("[data-wait]").hidden = true;
+            $("[data-detail]").textContent =
+              r.source === "lifetime" ? "Lifetime: Pro is yours for good." :
+              r.renews_at ? `Pro ${r.source === "yearly" ? "Yearly" : "Monthly"}, renews ${day(r.renews_at)}. Manage it any time in Settings.` : "";
+            $("[data-done]").hidden = false;
+            return;
+          }
+          if (r.status === "expired") return fail("That checkout expired without a payment. Nothing was charged.");
+        } catch (err) {
+          return fail((err as Error).message);
+        }
+        await new Promise((ok) => setTimeout(ok, 2000));
+      }
+      fail("Stripe hasn't confirmed the payment yet. You'll get an email receipt when it does, and Pro turns on by itself. Check Settings in a minute.");
+    })();
+  </script>
+</Base>

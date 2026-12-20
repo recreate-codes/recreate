@@ -13,6 +13,33 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go vet ./...
+      - run: go test ./cli/
       - run: ./scripts/package.sh
+      # Pro content (reference solutions, editorials) is in the private
+      # recreate-pro repo. Set repo variable PRO_REPO (owner/recreate-pro)
+      # and secret PRO_DEPLOY_KEY (a read-only deploy key on that repo).
+      - if: ${{ vars.PRO_REPO != '' && github.event.pull_request.head.repo.fork != true }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PRO_REPO }}
+          ssh-key: ${{ secrets.PRO_DEPLOY_KEY }}
+          path: recreate-pro
       # Runs every reference solution through every stage with the real CLI and Docker.
-      - run: ./scripts/e2e.sh
+      - if: ${{ vars.PRO_REPO != '' && github.event.pull_request.head.repo.fork != true }}
+        run: ./scripts/e2e.sh
+        env:
+          RECREATE_PRO_DIR: ${{ github.workspace }}/recreate-pro
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+        working-directory: site
+      # Accounts, billing with a fake Stripe, editorials and submissions, against a local Worker.
+      - run: npm run test:local
+        working-directory: site

@@ -15,6 +15,19 @@ import Base from "../layouts/Base.astro";
     </section>
 
     <section class="settings-block">
+      <h2>Plan</h2>
+      <div class="plan-box">
+        <div><strong data-p-name>Free</strong><br /><span class="muted" data-p-detail></span></div>
+        <div>
+          <a class="btn btn-blue btn-sm" href="/#pricing" data-p-upgrade hidden>Go Pro</a>
+          <button class="btn btn-ghost btn-sm" type="button" data-p-manage hidden>Manage billing</button>
+        </div>
+      </div>
+      <p class="muted" data-p-note>Change your card, switch between Monthly and Yearly, download invoices or cancel in Stripe's billing portal. If you cancel, Pro stays on until the end of the period you paid for.</p>
+      <p class="auth-error" hidden data-p-error></p>
+    </section>
+
+    <section class="settings-block">
       <h2>Signed-in browsers and terminals</h2>
       <p class="muted">Terminals are connected with <code>recreate login</code>. Revoke one you no longer use.</p>
       <ul class="session-list" data-sessions></ul>
@@ -22,7 +35,7 @@ import Base from "../layouts/Base.astro";
 
     <section class="settings-block danger">
       <h2>Delete account</h2>
-      <p class="muted">Deletes your account and all synced progress. Your project folders and your code stay on your computer.</p>
+      <p class="muted">Deletes your account, all synced progress and your submissions, and cancels any subscription right away. Your project folders and your code stay on your computer.</p>
       <form data-delete>
         <label><span>Type <strong data-s-confirm></strong> to confirm</span>
           <input name="confirm" autocomplete="off" spellcheck="false" required />
@@ -33,7 +46,7 @@ import Base from "../layouts/Base.astro";
     </section>
   </div>
   <script>
-    import { me, api, signInURL, el } from "../lib/account";
+    import { me, api, signInURL, el, day, openBillingPortal } from "../lib/account";
 
     const $ = <T extends HTMLElement = HTMLElement>(s: string) => document.querySelector<T>(s)!;
     const ago = (t: number) => {
@@ -68,6 +81,31 @@ import Base from "../layouts/Base.astro";
       }
     }
 
+    async function loadPlan() {
+      const b = await api("GET", "/api/billing");
+      const names: Record<string, string> = { monthly: "Pro Monthly", yearly: "Pro Yearly", lifetime: "Pro Lifetime", grant: "Pro" };
+      $("[data-p-name]").textContent = b.plan === "pro" ? (names[b.source] ?? "Pro") : "Free";
+      const detail = $("[data-p-detail]");
+      if (b.payment_failed) {
+        detail.textContent = "Your last payment failed. Update your card to keep Pro.";
+        detail.classList.add("warn");
+      } else if (b.source === "lifetime") detail.textContent = "Paid once. Yours for good.";
+      else if (b.renews_at) detail.textContent = `Renews ${day(b.renews_at)}`;
+      else if (b.pro_until) detail.textContent = `Cancelled. Pro until ${day(b.pro_until)}`;
+      else if (b.source === "grant") detail.textContent = "Given to you by re:Create";
+      else detail.textContent = "Video solutions, editorials and recreate submit come with Pro.";
+      $("[data-p-upgrade]").hidden = b.plan === "pro";
+      $("[data-p-manage]").hidden = !b.can_manage;
+      $("[data-p-note]").hidden = !b.can_manage;
+    }
+
+    $("[data-p-manage]").addEventListener("click", () =>
+      openBillingPortal().catch((err) => {
+        $("[data-p-error]").textContent = (err as Error).message;
+        $("[data-p-error]").hidden = false;
+      }),
+    );
+
     (async () => {
       const user = await me();
       if (!user) {
@@ -80,7 +118,7 @@ import Base from "../layouts/Base.astro";
       const av = $("[data-s-avatar]");
       if (user.avatar_url) av.append(Object.assign(document.createElement("img"), { src: user.avatar_url, alt: "" }));
       else av.textContent = user.login[0].toUpperCase();
-      await loadSessions();
+      await Promise.all([loadPlan(), loadSessions()]);
       $("[data-loading]").hidden = true;
       $("[data-body]").hidden = false;
     })();

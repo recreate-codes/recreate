@@ -40,6 +40,10 @@ const desc = description ?? "Rebuild the software you rely on, from an empty fil
         )}
       </div>
     </header>
+    <div class="pay-banner" hidden data-pay-banner>
+      <span>Your last Pro payment failed. Stripe will try again, and you keep Pro meanwhile.</span>
+      <button type="button" class="link-btn" data-fix-card>Update your card</button>
+    </div>
     {wide ? <slot /> : <main><slot /></main>}
     <footer class="foot">
       <div class="wrap foot-inner">

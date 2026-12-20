@@ -47,18 +47,38 @@ func syncRun(p *project, stage int, passed bool) {
 		}
 		return
 	}
+	left, lastErr, expired := sendRuns(p, c, &run{
+		ProjectID: p.ID, Challenge: p.Challenge, Language: p.Language,
+		Stage: stage, Passed: passed, At: time.Now().Unix(), CLIVersion: version,
+	})
+	if expired {
+		fmt.Println("\nCouldn't save progress: your login expired or was revoked. Run `recreate logout`, then `recreate login`.")
+		return
+	}
+
+	switch {
+	case len(left) == 0 && lastErr == nil:
+		fmt.Printf("\nProgress saved · %s/dashboard\n", siteKey())
+	case len(left) > 0 && lastErr != nil:
+		fmt.Printf("\nCouldn't save progress right now (%v). It will sync on your next run.\n", lastErr)
+	case lastErr != nil:
+		fmt.Printf("\nCouldn't save progress: %v\n", lastErr)
+	}
+}
+
+// sendRuns uploads the runs waiting in .recreate/pending-runs.json, plus next
+// if given, and keeps whatever couldn't be sent for later. expired is true
+// when the server no longer accepts the login.
+func sendRuns(p *project, c credential, next *run) (left []run, lastErr error, expired bool) {
 	pendingPath := filepath.Join(p.dir, ".recreate", pendingName)
 	var queue []run
 	if data, err := os.ReadFile(pendingPath); err == nil {
 		_ = json.Unmarshal(data, &queue)
 	}
-	queue = append(queue, run{
-		ProjectID: p.ID, Challenge: p.Challenge, Language: p.Language,
-		Stage: stage, Passed: passed, At: time.Now().Unix(), CLIVersion: version,
-	})
+	if next != nil {
+		queue = append(queue, *next)
+	}
 
-	var left []run
-	var lastErr error
 	for i, r := range queue {
 		err := callAPI("POST", "/api/runs", c.Token, r, nil)
 		var ae *apiError
@@ -66,7 +86,7 @@ func syncRun(p *project, stage int, passed bool) {
 		case err == nil:
 			continue
 		case errors.As(err, &ae) && ae.Status == 401:
-			fmt.Println("\nCouldn't save progress: your login expired or was revoked. Run `recreate logout`, then `recreate login`.")
+			expired = true
 			left = queue[i:]
 		case errors.As(err, &ae) && ae.Status != 429 && ae.Status < 500:
 			// The server will never accept this one (an unknown challenge, say). Drop it.
@@ -87,13 +107,5 @@ func syncRun(p *project, stage int, passed bool) {
 	} else if data, err := json.Marshal(left); err == nil {
 		_ = os.WriteFile(pendingPath, data, 0o644)
 	}
-
-	switch {
-	case len(left) == 0 && lastErr == nil:
-		fmt.Printf("\nProgress saved · %s/dashboard\n", siteKey())
-	case len(left) > 0 && lastErr != nil:
-		fmt.Printf("\nCouldn't save progress right now (%v). It will sync on your next run.\n", lastErr)
-	case lastErr != nil:
-		fmt.Printf("\nCouldn't save progress: %v\n", lastErr)
-	}
+	return left, lastErr, expired
 }

@@ -8,7 +8,8 @@
 		"not_found_handling": "404-page",
 		"run_worker_first": [
 			"/api/*",
-			"/auth/*"
+			"/auth/*",
+			"/billing/checkout"
 		]
 	},
 	"d1_databases": [
@@ -24,7 +25,25 @@
 			"database_id": "79dd3c3e-3470-451c-97f6-a15239a023a0"
 		}
 	],
+	// Pro content: editorials (editorials/<challenge>/<slug>.json) and
+	// `recreate submit` uploads. Create it once: npx wrangler r2 bucket create recreate-pro
+	"r2_buckets": [
+		{
+			"binding": "PRO",
+			"bucket_name": "recreate-pro"
+		}
+	],
+	// Secrets, set with `npx wrangler secret put <NAME>`: GITHUB_CLIENT_SECRET,
+	// STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET, STREAM_KEY_ID, STREAM_SIGNING_JWK.
 	"vars": {
-		"GITHUB_CLIENT_ID": "Ov23li1QzxiomrRV3MHG"
+		"GITHUB_CLIENT_ID": "Ov23li1QzxiomrRV3MHG",
+		// Stripe price ids (price_...) for the three Pro plans.
+		"STRIPE_PRICE_MONTHLY": "",
+		"STRIPE_PRICE_YEARLY": "",
+		"STRIPE_PRICE_LIFETIME": "",
+		// "1" to charge tax with Stripe Tax.
+		"STRIPE_AUTOMATIC_TAX": "",
+		// From customer-<code>.cloudflarestream.com in the Stream dashboard.
+		"STREAM_CUSTOMER_CODE": ""
 	}
 }

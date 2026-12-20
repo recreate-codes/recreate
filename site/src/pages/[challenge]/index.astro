@@ -75,6 +75,10 @@ const titles = Object.fromEntries(stages.map((s) => [s.data.slug, `Stage ${s.dat
 cd recreate-{id}-&lt;language&gt;
 recreate test</code></pre>
       <p class="muted">Pass <code>--language {d.languages[0]}</code> to skip the question. <a href="/install">Install recreate</a></p>
+      <div class="submissions" id="submissions" data-subs hidden>
+        <h2>Your submissions</h2>
+        <ul class="sub-list" data-sub-list></ul>
+      </div>
       <div class="about"><Content components={{ Callout }} /></div>
     </aside>
   </section>
@@ -157,6 +161,20 @@ recreate test</code></pre>
       }
     }
 
+    // Code saved with `recreate submit` (Pro), newest first.
+    async function showSubmissions() {
+      const r = await fetch(`/api/submissions?challenge=${encodeURIComponent(id)}`).catch(() => null);
+      const subs = r?.ok ? (await r.json()).submissions : [];
+      if (!subs.length) return;
+      const list = document.querySelector<HTMLElement>("[data-sub-list]")!;
+      for (const sb of subs.slice(0, 10)) {
+        const title = titles[sb.stage_slug] ?? `Stage ${sb.stage}`;
+        const when = new Date(sb.created_at * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+        list.append(el("li", {}, el("a", { href: `/submission?id=${encodeURIComponent(sb.id)}` }, el("span", { text: title }), el("span", { class: "muted", text: `${cap(sb.language)} · ${when}` }))));
+      }
+      document.querySelector<HTMLElement>("[data-subs]")!.hidden = false;
+    }
+
     (async () => {
       const user = await me();
       if (!user) {
@@ -166,6 +184,7 @@ recreate test</code></pre>
         note.hidden = false;
         return;
       }
+      showSubmissions();
       const attempts = (await progress(id)) ?? [];
       const a = pickAttempt(attempts, id);
       if (!a) {

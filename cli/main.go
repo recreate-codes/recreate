@@ -2,6 +2,7 @@
 //
 //	recreate init <challenge> [--language <language>] [directory]
 //	recreate test
+//	recreate submit
 package main
 
 import (
@@ -21,6 +22,7 @@ const usage = `re:Create — build real systems from scratch.
 Usage:
   recreate init <challenge> [--language <lang>] [dir]   start a new project
   recreate test                                        test your code (run inside a project)
+  recreate submit                                      save your code for the stage you passed (Pro)
   recreate login                                       save your progress online
   recreate logout                                      forget the login on this computer
   recreate whoami                                      show who you're logged in as
@@ -47,6 +49,8 @@ func main() {
 		if err == nil && !passed {
 			os.Exit(1)
 		}
+	case "submit":
+		err = runSubmit(os.Args[2:])
 	case "login":
 		err = runLogin(os.Args[2:])
 	case "logout":

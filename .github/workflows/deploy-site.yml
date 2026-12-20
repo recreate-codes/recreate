@@ -33,3 +33,19 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Pro editorials go to R2, never into the static site.
+      # Pro content (reference solutions, editorials) is in the private
+      # recreate-pro repo. Set repo variable PRO_REPO (owner/recreate-pro)
+      # and secret PRO_DEPLOY_KEY (a read-only deploy key on that repo).
+      - if: ${{ vars.PRO_REPO != '' }}
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ vars.PRO_REPO }}
+          ssh-key: ${{ secrets.PRO_DEPLOY_KEY }}
+          path: recreate-pro
+      - if: ${{ vars.PRO_REPO != '' }}
+        run: node scripts/upload-editorials.mjs ../recreate-pro/editorials --remote
+        working-directory: site
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
