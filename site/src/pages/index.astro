@@ -191,7 +191,7 @@ const floats = [
   </section>
   <script>
     // Play the hero terminal as a live session: commands type out, output
-    // appears line by line, then it loops. The full transcript is in the HTML,
+    // appears line by line. It plays once and then stays on the final screen. The full transcript is in the HTML,
     // so without JS or with reduced motion it simply shows as a still.
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -219,39 +219,31 @@ const floats = [
       };
 
       const showAll = () => {
-        pre.classList.remove("t-fade");
         for (const l of lines) l.classList.remove("t-hide");
         for (const t of typed) t.textContent = t.dataset.text ?? "";
         cursor.remove();
       };
 
       const play = async (id: number) => {
-        while (id === run) {
-          for (const l of lines) l.classList.add("t-hide");
-          for (const t of typed) t.textContent = "";
-          pre.classList.remove("t-fade");
-          for (const line of lines) {
-            await sleep(Number(line.dataset.wait ?? 100));
+        for (const l of lines) l.classList.add("t-hide");
+        for (const t of typed) t.textContent = "";
+        for (const line of lines) {
+          await sleep(Number(line.dataset.wait ?? 100));
+          if (id !== run) return;
+          line.classList.remove("t-hide");
+          line.append(cursor);
+          for (const t of line.querySelectorAll<HTMLElement>(".tt")) {
+            await sleep(Number(t.dataset.wait ?? 250));
             if (id !== run) return;
-            line.classList.remove("t-hide");
-            line.append(cursor);
-            for (const t of line.querySelectorAll<HTMLElement>(".tt")) {
-              await sleep(Number(t.dataset.wait ?? 250));
+            const text = t.dataset.text ?? "";
+            const speed = Number(t.dataset.speed ?? 45);
+            if (speed === 0) { t.textContent = text; continue; }
+            for (let i = 1; i <= text.length; i++) {
+              await sleep(speed + Math.random() * speed);
               if (id !== run) return;
-              const text = t.dataset.text ?? "";
-              const speed = Number(t.dataset.speed ?? 45);
-              if (speed === 0) { t.textContent = text; continue; }
-              for (let i = 1; i <= text.length; i++) {
-                await sleep(speed + Math.random() * speed);
-                if (id !== run) return;
-                t.textContent = text.slice(0, i);
-              }
+              t.textContent = text.slice(0, i);
             }
           }
-          await sleep(4000);
-          if (id !== run) return;
-          pre.classList.add("t-fade");
-          await sleep(500);
         }
       };
 
