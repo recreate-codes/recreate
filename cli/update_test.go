@@ -8,7 +8,9 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
+	"time"
 )
 
 // fakeRelease serves version.txt, checksums.txt and this computer's CLI build.
@@ -137,6 +139,82 @@ func TestCompareVersions(t *testing.T) {
 	for _, c := range cases {
 		if got := compareVersions(c.a, c.b); got != c.want {
 			t.Errorf("compareVersions(%q, %q) = %d, want %d", c.a, c.b, got, c.want)
+		}
+	}
+}
+
+func autoSetup(t *testing.T) string {
+	t.Helper()
+	t.Setenv("RECREATE_CONFIG_DIR", t.TempDir())
+	t.Setenv("CI", "")
+	t.Setenv("RECREATE_DISABLE_AUTOUPDATE", "")
+	exe := fakeExecutable(t, "v0.1.0")
+	fakeRelease(t, "v0.2.0", []byte("new binary"), false)
+	old := autoUpdateGrace
+	autoUpdateGrace = 10 * time.Second
+	t.Cleanup(func() { autoUpdateGrace = old })
+	return exe
+}
+
+func TestAutoUpdateInstallsThenWaitsADay(t *testing.T) {
+	exe := autoSetup(t)
+	startAutoUpdate()()
+	if got := readFile(t, exe); got != "new binary" {
+		t.Fatalf("binary = %q", got)
+	}
+	os.WriteFile(exe, []byte("old binary"), 0o755)
+	startAutoUpdate()()
+	if got := readFile(t, exe); got != "old binary" {
+		t.Fatal("checked again within a day")
+	}
+}
+
+func TestAutoUpdateOptOut(t *testing.T) {
+	exe := autoSetup(t)
+	t.Setenv("RECREATE_DISABLE_AUTOUPDATE", "1")
+	startAutoUpdate()()
+	t.Setenv("RECREATE_DISABLE_AUTOUPDATE", "")
+	t.Setenv("CI", "true")
+	startAutoUpdate()()
+	t.Setenv("CI", "")
+	if err := setAutoUpdate("off"); err != nil {
+		t.Fatal(err)
+	}
+	startAutoUpdate()()
+	if got := readFile(t, exe); got != "old binary" {
+		t.Fatalf("updated while turned off: %q", got)
+	}
+	setAutoUpdate("on")
+	startAutoUpdate()()
+	if got := readFile(t, exe); got != "new binary" {
+		t.Fatalf("not updated after turning back on: %q", got)
+	}
+}
+
+func TestAutoUpdateOnlyNotifiesWhenItCantWrite(t *testing.T) {
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		t.Skip("needs a read-only directory")
+	}
+	exe := autoSetup(t)
+	os.Chmod(filepath.Dir(exe), 0o555)
+	t.Cleanup(func() { os.Chmod(filepath.Dir(exe), 0o755) })
+	if msg := autoUpdate(); !strings.Contains(msg, "sudo recreate update") {
+		t.Fatalf("message = %q", msg)
+	}
+	if got := readFile(t, exe); got != "old binary" {
+		t.Fatalf("binary = %q", got)
+	}
+}
+
+func TestPackageManagerInstallsAreLeftAlone(t *testing.T) {
+	for path, want := range map[string]bool{
+		"/opt/homebrew/Cellar/recreate/0.1.0/bin/recreate":    true,
+		`C:\Users\a\scoop\apps\recreate\current\recreate.exe`: true,
+		"/usr/local/bin/recreate":                             false,
+		"/home/a/.local/bin/recreate":                         false,
+	} {
+		if got := managedByPackageManager(path); got != want {
+			t.Errorf("managedByPackageManager(%q) = %v", path, got)
 		}
 	}
 }

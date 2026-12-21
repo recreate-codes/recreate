@@ -27,7 +27,9 @@ Usage:
   recreate login                                       save your progress online
   recreate logout                                      forget the login on this computer
   recreate whoami                                      show who you're logged in as
-  recreate update [--check]                            get the latest version of recreate
+  recreate update [--check]                            get the latest version now
+                                                       (recreate also updates itself;
+                                                       turn that off with --auto=off)
 
 Example:
   recreate init kv                    asks which language
@@ -42,38 +44,51 @@ func main() {
 		os.Exit(2)
 	}
 	removeOldExecutable()
-	var err error
+	finishAutoUpdate := func() {}
 	switch os.Args[1] {
+	case "update", "upgrade", "version", "--version", "-v", "help", "--help", "-h", "logout":
+	default:
+		finishAutoUpdate = startAutoUpdate()
+	}
+	code := runCommand(os.Args[1], os.Args[2:])
+	finishAutoUpdate()
+	os.Exit(code)
+}
+
+func runCommand(cmd string, args []string) int {
+	var err error
+	switch cmd {
 	case "init":
-		err = runInit(os.Args[2:])
+		err = runInit(args)
 	case "test":
 		var passed bool
 		passed, err = runTest()
 		if err == nil && !passed {
-			os.Exit(1)
+			return 1
 		}
 	case "submit":
-		err = runSubmit(os.Args[2:])
+		err = runSubmit(args)
 	case "login":
-		err = runLogin(os.Args[2:])
+		err = runLogin(args)
 	case "logout":
 		err = runLogout()
 	case "whoami":
 		err = runWhoami()
 	case "update", "upgrade":
-		err = runUpdate(os.Args[2:])
+		err = runUpdate(args)
 	case "version", "--version", "-v":
 		fmt.Println("recreate", version)
 	case "help", "--help", "-h":
 		fmt.Print(usage)
 	default:
-		fmt.Printf("Unknown command %q.\n\n%s", os.Args[1], usage)
-		os.Exit(2)
+		fmt.Printf("Unknown command %q.\n\n%s", cmd, usage)
+		return 2
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
-		os.Exit(1)
+		return 1
 	}
+	return 0
 }
 
 // releaseURL is where init downloads templates and testers from.

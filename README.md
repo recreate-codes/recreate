@@ -26,6 +26,14 @@ computer it runs on. It reads `version.txt` from the latest release, checks the
 download against `checksums.txt`, and swaps the file in place (`--check` only
 reports; `--force` also replaces a `dev` build).
 
+The CLI also updates itself, like Claude Code. At most once a day, while any
+command runs, it checks the latest release in the background, downloads and
+verifies a newer build and swaps the file; the new version runs next time
+(`cli/autoupdate.go`). Where it can't replace the file (needs sudo, or Homebrew,
+Scoop or Nix owns it) it only prints that an update is out. It's off for `dev`
+builds, when `CI` is set, with `RECREATE_DISABLE_AUTOUPDATE=1`, and after
+`recreate update --auto=off` (saved in `~/.config/recreate/settings.json`).
+
 ## Accounts and progress sync
 
 Signing in is optional. Learners sign in on the site with GitHub, then run

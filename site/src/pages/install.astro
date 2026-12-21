@@ -18,7 +18,7 @@ const repo = import.meta.env.PUBLIC_REPO ?? "OWNER/recreate";
     <a href={`https://github.com/${repo}/releases/latest`}>latest release</a>, rename it to
     <code>recreate.exe</code> and put it on your PATH.
   </p>
-  <p>To get a newer version later, run <code>recreate update</code>.</p>
+  <p><code>recreate</code> keeps itself up to date: about once a day it fetches the newest version in the background, and uses it the next time you run it. To update right away, run <code>recreate update</code>. To turn automatic updates off, run <code>recreate update --auto=off</code>.</p>
   <h2>3. Start a challenge</h2>
   <pre><code>recreate init kv
 cd recreate-kv-python
