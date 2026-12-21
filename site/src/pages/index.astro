@@ -45,19 +45,19 @@ const floats = [
       <p class="fineprint">Free to start · No account needed · Sign in to sync progress · {kv?.data.languages.map((l) => l[0].toUpperCase() + l.slice(1)).join(", ")}</p>
       <div class="terminal" role="img" aria-label="A terminal running recreate init and recreate test">
         <div class="terminal-bar"><span></span><span></span><span></span></div>
-<pre><span class="t-dim">$</span> recreate init kv
-Which language do you want to use?
-<span class="t-dim">  1) go  2) node  3) python</span>
-Pick 1-3 [1]: <span class="t-blue">3</span>
-Created recreate-kv-python/
-<span class="t-dim">$</span> cd recreate-kv-python && recreate test
-<span class="t-dim">[build] ok</span>
-[stage 1] connected to port 6379
-[stage 2] PING → +PONG
-<span class="t-ok">✓ All stages so far pass</span>
+<pre class="t-demo"><span class="tl" data-wait="500"><span class="t-dim">$</span> <span class="tt">recreate init kv</span></span>
+<span class="tl" data-wait="350">Which language do you want to use?</span>
+<span class="tl" data-wait="60"><span class="t-dim">  1) go  2) node  3) python</span></span>
+<span class="tl" data-wait="60">Pick 1-3 [1]: <span class="t-blue tt" data-wait="800">3</span></span>
+<span class="tl" data-wait="450">Created recreate-kv-python/</span>
+<span class="tl" data-wait="900"><span class="t-dim">$</span> <span class="tt">cd recreate-kv-python && recreate test</span></span>
+<span class="tl" data-wait="350"><span class="t-dim">[build] <span class="tt" data-speed="0" data-wait="1100">ok</span></span></span>
+<span class="tl" data-wait="250">[stage 1] <span class="tt" data-speed="0" data-wait="650">connected to port 6379</span></span>
+<span class="tl" data-wait="250">[stage 2] <span class="tt" data-speed="0" data-wait="650">PING → +PONG</span></span>
+<span class="tl t-ok" data-wait="400">✓ All stages so far pass</span>
 
-{unlocked && <span class="t-blue">Stage 3 unlocked: {unlocked.data.title}</span>
-<span class="t-dim">  {site}/kv/{unlocked.data.slug}</span>}</pre>
+{unlocked && <span class="tl t-blue" data-wait="700">Stage 3 unlocked: {unlocked.data.title}</span>
+<span class="tl t-dim" data-wait="120">  {site}/kv/{unlocked.data.slug}</span>}</pre>
       </div>
     </div>
   </section>
@@ -189,4 +189,79 @@ Created recreate-kv-python/
       </div>
     </div>
   </section>
+  <script>
+    // Play the hero terminal as a live session: commands type out, output
+    // appears line by line, then it loops. The full transcript is in the HTML,
+    // so without JS or with reduced motion it simply shows as a still.
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+    for (const pre of document.querySelectorAll<HTMLElement>("pre.t-demo")) {
+      const lines = [...pre.querySelectorAll<HTMLElement>(".tl")];
+      const typed = [...pre.querySelectorAll<HTMLElement>(".tt")];
+      for (const t of typed) t.dataset.text = t.textContent ?? "";
+      const cursor = document.createElement("span");
+      cursor.className = "t-cursor";
+      cursor.setAttribute("aria-hidden", "true");
+
+      let run = 0;
+      let onScreen = false;
+      let wake: (() => void) | null = null;
+      const resume = () => {
+        if (wake && onScreen && !document.hidden) { wake(); wake = null; }
+      };
+      new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; resume(); }).observe(pre);
+      document.addEventListener("visibilitychange", resume);
+
+      // Wait ms, then hold while the terminal is off screen or the tab is hidden.
+      const sleep = async (ms: number) => {
+        await new Promise((r) => setTimeout(r, ms));
+        if (!onScreen || document.hidden) await new Promise<void>((r) => (wake = r));
+      };
+
+      const showAll = () => {
+        pre.classList.remove("t-fade");
+        for (const l of lines) l.classList.remove("t-hide");
+        for (const t of typed) t.textContent = t.dataset.text ?? "";
+        cursor.remove();
+      };
+
+      const play = async (id: number) => {
+        while (id === run) {
+          for (const l of lines) l.classList.add("t-hide");
+          for (const t of typed) t.textContent = "";
+          pre.classList.remove("t-fade");
+          for (const line of lines) {
+            await sleep(Number(line.dataset.wait ?? 100));
+            if (id !== run) return;
+            line.classList.remove("t-hide");
+            line.append(cursor);
+            for (const t of line.querySelectorAll<HTMLElement>(".tt")) {
+              await sleep(Number(t.dataset.wait ?? 250));
+              if (id !== run) return;
+              const text = t.dataset.text ?? "";
+              const speed = Number(t.dataset.speed ?? 45);
+              if (speed === 0) { t.textContent = text; continue; }
+              for (let i = 1; i <= text.length; i++) {
+                await sleep(speed + Math.random() * speed);
+                if (id !== run) return;
+                t.textContent = text.slice(0, i);
+              }
+            }
+          }
+          await sleep(4000);
+          if (id !== run) return;
+          pre.classList.add("t-fade");
+          await sleep(500);
+        }
+      };
+
+      const start = () => {
+        run++;
+        if (reduce.matches) showAll();
+        else play(run);
+      };
+      reduce.addEventListener("change", start);
+      start();
+    }
+  </script>
 </Base>
