@@ -29,6 +29,7 @@ var executablePath = func() (string, error) {
 //	recreate update           update if a newer version is out
 //	recreate update --check   only say whether one is out
 //	recreate update --force   reinstall even if this one looks current
+//	recreate update --auto=off|on   turn automatic updates off or back on
 func runUpdate(args []string) error {
 	check, force := false, false
 	for _, a := range args {
@@ -37,19 +38,17 @@ func runUpdate(args []string) error {
 			check = true
 		case "--force", "-f":
 			force = true
+		case "--auto=on", "--auto=off":
+			return setAutoUpdate(strings.TrimPrefix(a, "--auto="))
 		default:
-			return fmt.Errorf("unknown option %q (try --check or --force)", a)
+			return fmt.Errorf("unknown option %q (try --check, --force, --auto=on or --auto=off)", a)
 		}
 	}
 
 	base := releaseURL()
-	raw, err := download(base + "/version.txt")
+	latest, err := latestVersion(base)
 	if err != nil {
-		return fmt.Errorf("could not find the latest version: %w", err)
-	}
-	latest := strings.TrimSpace(string(raw))
-	if latest == "" {
-		return errors.New("the latest release doesn't say its version")
+		return err
 	}
 
 	newer := version == "dev" || compareVersions(latest, version) > 0
@@ -67,27 +66,11 @@ func runUpdate(args []string) error {
 		return fmt.Errorf("this is a development build; run `recreate update --force` to replace it with %s", latest)
 	}
 
-	asset := "recreate-" + runtime.GOOS + "-" + runtime.GOARCH
-	if runtime.GOOS == "windows" {
-		asset += ".exe"
-	}
-	sums, err := download(base + "/checksums.txt")
-	if err != nil {
-		return fmt.Errorf("could not download checksums: %w", err)
-	}
-	want, ok := checksumFor(sums, asset)
-	if !ok {
-		return fmt.Errorf("the latest release has no build for %s/%s", runtime.GOOS, runtime.GOARCH)
-	}
 	fmt.Printf("Downloading recreate %s...\n", latest)
-	bin, err := download(base + "/" + asset)
+	bin, err := downloadRelease(base, download)
 	if err != nil {
 		return err
 	}
-	if got := sha256.Sum256(bin); hex.EncodeToString(got[:]) != want {
-		return errors.New("the download doesn't match the release's checksum, so nothing was changed; try again")
-	}
-
 	exe, err := executablePath()
 	if err != nil {
 		return fmt.Errorf("could not find this program's file: %w", err)
@@ -100,6 +83,44 @@ func runUpdate(args []string) error {
 	}
 	fmt.Printf("Updated recreate %s → %s.\n", version, latest)
 	return nil
+}
+
+// latestVersion reads version.txt from the latest release.
+func latestVersion(base string) (string, error) {
+	raw, err := download(base + "/version.txt")
+	if err != nil {
+		return "", fmt.Errorf("could not find the latest version: %w", err)
+	}
+	latest := strings.TrimSpace(string(raw))
+	if latest == "" {
+		return "", errors.New("the latest release doesn't say its version")
+	}
+	return latest, nil
+}
+
+// downloadRelease fetches this computer's build from the release at base and
+// checks it against the release's checksums.txt.
+func downloadRelease(base string, get func(string) ([]byte, error)) ([]byte, error) {
+	asset := "recreate-" + runtime.GOOS + "-" + runtime.GOARCH
+	if runtime.GOOS == "windows" {
+		asset += ".exe"
+	}
+	sums, err := get(base + "/checksums.txt")
+	if err != nil {
+		return nil, fmt.Errorf("could not download checksums: %w", err)
+	}
+	want, ok := checksumFor(sums, asset)
+	if !ok {
+		return nil, fmt.Errorf("the latest release has no build for %s/%s", runtime.GOOS, runtime.GOARCH)
+	}
+	bin, err := get(base + "/" + asset)
+	if err != nil {
+		return nil, err
+	}
+	if got := sha256.Sum256(bin); hex.EncodeToString(got[:]) != want {
+		return nil, errors.New("the download doesn't match the release's checksum, so nothing was changed; try again")
+	}
+	return bin, nil
 }
 
 // replaceExecutable writes bin next to exe and swaps it in, so a failed
