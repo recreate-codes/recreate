@@ -1,0 +1,64 @@
+# PRD: Stage page
+
+| | |
+| --- | --- |
+| Area | Learning site |
+| URL | `/<challenge>/<stage-slug>` |
+| Status | Shipped (6c1880a; badges in deeead0; Solution section in 4308485; Visited removed in cc1aab9) |
+| Related | [Project page](03-project-page.md), [Pro solutions](14-pro-solutions.md), [Challenge authoring](17-challenge-authoring-and-releases.md) |
+
+## Summary
+
+One page per stage. It teaches one small idea, spells out the protocol details exactly, says
+what to build, and says exactly how it will be tested. It also shows the learner's status for this
+stage and, if the stage has one, a Pro **Solution** section.
+
+## Goals
+
+- Each stage can be done from this page alone: no video lectures, the exact bytes shown.
+- Make "how it's tested" fully clear, so a failure is never a mystery.
+- Let learners move to the previous and next stages easily.
+- Upsell Pro where help is most wanted: the stage the learner is stuck on.
+
+## User stories
+
+- As a learner, I want to read what this stage asks and exactly what the tester will send and expect.
+- As a learner, I want to see whether I've already passed this stage, or whether it's my current stage.
+- As a stuck learner, I want to read a worked solution or watch a video (Pro).
+- As a free learner, I want to know what Pro would give me for this stage before I pay.
+
+## Experience
+
+- Breadcrumb: "Catalog / <system> / <module> / Stage N of M".
+- Title, difficulty chip, and status chips (signed in only): **✓ Completed**, or **Your current stage**.
+- Stage content, written in a set order: what the feature is → the protocol, with exact bytes in
+  code blocks → "What to do" → "How it's tested". Callout boxes hold tips.
+- **Solution** section (only when the stage has an editorial), with a PRO badge:
+  - **Pro**: the written walkthrough with highlighted code, and a video player above it when there's a video.
+  - **Free, signed in**: a lock box with an optional one-line teaser, "A video solution and a written
+    walkthrough of this stage, step by step." (or the written-only version), and **Unlock with Pro** → pricing.
+  - **Signed out**: the same, but the button says **Sign in to unlock** and comes back here after sign-in.
+- Pager: "← previous stage title" and "next stage title →".
+
+## Requirements
+
+| ID | Requirement | Acceptance criteria |
+| --- | --- | --- |
+| SP-1 | Pages are static and the same for everyone. Personal and paid content loads after the page | No paid content in the HTML or the public repo |
+| SP-2 | Opening a stage page records it in this browser as the last stage read for that challenge | It's used by Resume on the project page |
+| SP-3 | Completed / current status comes from the same attempt the project page shows | |
+| SP-4 | The Solution section is hidden when the stage has no editorial, or the request fails | There's never an empty Solution box |
+| SP-5 | Solution text and video are only sent to Pro users, and the video link expires after 4 hours | A copied video link stops working |
+| SP-6 | The lock box says whether a video exists, so free users know what they'd get | |
+| SP-7 | Previous and next links stay within the same challenge, in stage order | There's no previous link on stage 1 and no next link on the last stage |
+
+## Edge cases
+
+- The learner finished the challenge: there's no "current stage" badge, only Completed.
+- Pro ends while the page is open: the next load shows the lock box.
+- Video signing isn't set up on the server: the written editorial still shows, without the video.
+
+## Metrics
+
+- Lock-box → pricing click-through, and Pro conversions per stage (shows where people get stuck).
+- Editorial views per stage.
