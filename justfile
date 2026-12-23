@@ -32,7 +32,8 @@ package:
       langs=""
       for lang_dir in "$challenge_dir"templates/*/; do
         lang=$(basename "$lang_dir")
-        tar -czf "dist/template-$c-$lang.tar.gz" -C "$lang_dir" .
+        # Without these, tar on macOS adds a ._ metadata file next to each file.
+        COPYFILE_DISABLE=1 tar --no-xattrs -czf "dist/template-$c-$lang.tar.gz" -C "$lang_dir" .
         langs="$langs${langs:+,}\"$lang\""
       done
       echo "[$langs]" > "dist/languages-$c.json"
