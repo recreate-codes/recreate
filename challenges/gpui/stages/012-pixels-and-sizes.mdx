@@ -1,0 +1,48 @@
+---
+title: Pixels and sizes
+order: 12
+module: Platform boundary
+difficulty: easy
+slug: pixels-and-sizes
+---
+
+The next thing your app needs from its platform is a window, and a window has a size. In which
+unit?
+
+A pixel isn't a fixed length any more. On a dense display, a window that looks 800 wide may cover 1600
+real dots. If apps counted those, their buttons would be tiny on one display and huge on another. So
+UI libraries count in **logical pixels**, which look about the same everywhere. The display's **scale
+factor** says how many real dots, or device pixels, one logical pixel covers.
+
+You could use a plain `f32` for both. Then `width * scale` and `width` have the same type, and mixing
+them up compiles. That's a common bug, and it hides on every display with a scale factor of 1.
+
+Give logical pixels their own type, and the compiler finds it:
+
+```rust
+let width: Pixels = px(800.);
+let height = 600.;
+size(width, height);   // error: expected `Pixels`
+```
+
+A struct with one field, made only to have its own type, is called a **newtype**.
+
+## What to do
+
+```rust
+pub struct Pixels(/* f32 */);         // Copy, PartialEq, PartialOrd, Debug, Default
+pub fn px(value: f32) -> Pixels;
+impl From<Pixels> for f32;            // the way back, which you have to ask for
+
+pub struct Size<T> { pub width: T, pub height: T }   // Copy, PartialEq, Debug, Default
+pub fn size<T>(width: T, height: T) -> Size<T>;
+```
+
+- `Size` is generic because not every size is in logical pixels. A texture's is in device pixels.
+- A `Debug` that prints `800px` instead of `Pixels(800.0)` makes the tests' output easier to read.
+- None of this belongs to a platform. It's a new file next to the others, such as `geometry.rs`.
+
+## How it's tested
+
+The tester makes two random lengths, compares them, and turns them back into `f32`. It builds sizes from
+lengths and from plain integers, and checks that the defaults are zero.

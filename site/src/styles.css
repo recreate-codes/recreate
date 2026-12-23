@@ -329,6 +329,20 @@ button.btn-ghost { background: none; border: 1px solid var(--line-2); }
 .solution-lock p { margin: 0; }
 .solution-teaser { color: var(--soft); font-style: italic; }
 .solution-body pre { padding: 14px 16px; border-radius: 10px; overflow-x: auto; }
+.code-file { margin: 12px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.code-file summary { padding: 10px 14px; cursor: pointer; font-size: 14px; }
+.code-file summary code { background: none; padding: 0; }
+.code-file .added { color: var(--ok); }
+.code-file .deleted { color: #f0837b; }
+.code-file pre { margin: 0; border-radius: 0; border-top: 1px solid var(--line); font-size: 13px; line-height: 1.55; }
+.code-file pre code { display: block; width: max-content; min-width: 100%; }
+.code-file .diff { padding: 10px 0; }
+.code-file .diff .line { display: inline-block; vertical-align: top; width: 100%; min-height: 1.55em; padding: 0 16px 0 30px; position: relative; }
+.code-file .diff .line::before { position: absolute; left: 12px; color: var(--muted); }
+.code-file .diff .add { background: rgba(79, 168, 108, 0.16); }
+.code-file .diff .add::before { content: "+"; color: var(--ok); }
+.code-file .diff .del { background: rgba(240, 131, 123, 0.14); }
+.code-file .diff .del::before { content: "−"; color: #f0837b; }
 
 .submissions { margin-top: 32px; }
 .submissions h2 { font-size: 18px; margin: 0 0 12px; }

@@ -15,8 +15,9 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: extractions/setup-just@v4
       - name: Build release files
-        run: ./scripts/package.sh
+        run: just package
         env:
           VERSION: ${{ github.ref_name }}
           REPO: ${{ github.repository }}
@@ -30,7 +31,7 @@ jobs:
           ssh-key: ${{ secrets.PRO_DEPLOY_KEY }}
           path: recreate-pro
       - name: Check every language end to end
-        run: ./scripts/e2e.sh
+        run: just e2e
         env:
           RECREATE_PRO_DIR: ${{ github.workspace }}/recreate-pro
       - name: Publish the GitHub Release

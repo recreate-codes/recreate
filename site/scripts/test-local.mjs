@@ -1,6 +1,6 @@
 // Runs the API checks against a throwaway local Worker with a fake Stripe:
 // its own database and R2 under .wrangler/test-state, a test signing key for
-// videos, and one fixture editorial.
+// videos, and one fixture editorial with a fixture solution.
 //   npm run test:local
 import { spawn, execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";

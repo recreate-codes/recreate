@@ -140,12 +140,15 @@ One-time production setup:
 
 ## Develop
 
-Needs Go 1.27.5+, Node 22+ and Docker.
+Needs Go 1.27.5+, Node 22+, Docker and [just](https://just.systems) 1.38+.
 
 ```sh
-./scripts/package.sh     # build everything a release needs into dist/
-./scripts/e2e.sh         # init + test every reference solution (from ../recreate-pro) through every stage
-./scripts/check-real-redis.sh   # run the kv tester against real Redis 8
+just                    # list the recipes
+just package            # build everything a release needs into dist/
+just e2e                # init + test every reference solution (from ../recreate-pro) through every stage
+just e2e kv "go python" # the same for one challenge, and some of its languages
+just check-real-redis   # run the kv tester against real Redis 8
+just check-real-gpui    # run the gpui tester's app-level stages against the real gpui crate
 
 cd site && npm install && npm run dev   # the stage site on http://localhost:4321
 ```
@@ -153,8 +156,9 @@ cd site && npm install && npm run dev   # the stage site on http://localhost:432
 Try the CLI against your local build:
 
 ```sh
-export RECREATE_RELEASE_URL="file://$PWD/dist"
-./dist/recreate-$(go env GOOS)-$(go env GOARCH) init kv --language python /tmp/try-kv
+just try kv python      # builds, then starts the challenge in try/kv-python
+cd try/kv-python
+just recreate test      # `just recreate` is your local build of the CLI
 ```
 
 ## Release and deploy
@@ -173,10 +177,13 @@ export RECREATE_RELEASE_URL="file://$PWD/dist"
    supports `--list-json`. Stage slugs must match the MDX slugs.
 3. A template per language under `templates/`, and a reference solution in the
    private repo at `recreate-pro/solutions/<id>/<language>/` for at least one
-   language. `e2e.sh` checks every solution there is.
+   language. `just e2e` checks every solution there is.
 
 ## Challenges
 
 - `kv`: the full Redis course in 13 modules and 124 stages, from `PING` to
   replication. The tester passes against real Redis 8, and the Go solution passes every
   stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
+- `gpui`: a platform-independent UI library in Rust. In progress: the first 3 of 11
+  modules, 26 stages. The learner writes a library, so the tester compiles its own Rust
+  checks against it. See `docs/gpui-tester.md`.
