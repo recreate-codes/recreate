@@ -37,7 +37,7 @@ impl TestAppContext {
 - `TestAppContext` holds the app and the platform, so a test can reach both from outside. A clone
   is another handle to the same app.
 
-Put this in its own file, and let it use the core only through the traits and what `Application`
+Keep this in `headless.rs`, and let it use the core only through the traits and what `Application`
 uses. If you need something private from the core, the boundary may be in the wrong place.
 
 ## How it's tested

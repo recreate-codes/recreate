@@ -25,13 +25,14 @@ By convention, a variable that gives access to the app is called `cx`, for "cont
 An app also needs a **platform**: whatever it runs on, such as macOS, Windows or Linux. The app
 reaches it only through a trait, `Platform`. Your app asks nothing of it yet, so the trait is empty.
 
-The starter code has the trait, and a stand-in to pass to your app: `HeadlessPlatform`. It isn't a
-real platform. There's no operating system behind it and no screen. You give the trait its methods in
-module 2, and make the stand-in work in module 3.
+The starter code has the trait in `platform.rs`. In `headless.rs` it has a stand-in to pass to your
+app: `HeadlessPlatform`. It isn't a real platform. There's no operating system behind it and no
+screen. You give the trait its methods in module 2, and make the stand-in work in module 3.
 
 ## What to do
 
-The starter code already has these:
+The starter code already has these. `lib.rs` exports what every file makes public, so add each new
+file there:
 
 ```rust
 pub trait Platform: 'static {}
