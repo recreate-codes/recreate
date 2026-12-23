@@ -9,13 +9,16 @@
 //   teaser: One line free users see above the Unlock button.
 //   video: <Cloudflare Stream video id>
 //   ---
+// Next to it, solutions/<challenge>/<language>/stages/ can hold the code after
+// each stage. It is added below the text: see stage-code.mjs.
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, resolve } from "node:path";
 import { Marked } from "marked";
 import { createHighlighter } from "shiki";
 import { parse as parseYAML } from "yaml";
+import { readSnapshots, stageCode, stagePages } from "./stage-code.mjs";
 
 const args = process.argv.slice(2);
 const persistAt = args.indexOf("--persist-to");
@@ -29,17 +32,6 @@ if (!dir) {
 }
 const BUCKET = process.env.PRO_BUCKET ?? "recreate-pro";
 const challengesDir = resolve(import.meta.dirname, "../../challenges");
-
-// Stage slugs per challenge, from the stage MDX frontmatter, to catch typos.
-function stageSlugs(challenge) {
-  const d = join(challengesDir, challenge, "stages");
-  const slugs = new Set();
-  for (const f of readdirSync(d)) {
-    const m = readFileSync(join(d, f), "utf8").match(/^slug:\s*(\S+)/m);
-    if (m) slugs.add(m[1]);
-  }
-  return slugs;
-}
 
 const langs = ["go", "python", "javascript", "typescript", "rust", "java", "c", "cpp", "zig", "sh", "bash", "text", "diff", "json", "toml"];
 const highlighter = await createHighlighter({ themes: ["github-dark"], langs });
@@ -60,29 +52,34 @@ function splitFrontmatter(src) {
 const tmp = mkdtempSync(join(tmpdir(), "editorials-"));
 let count = 0;
 const problems = [];
-for (const challenge of readdirSync(dir)) {
-  if (!statSync(join(dir, challenge)).isDirectory()) continue;
-  let slugs;
+const solutions = join(dir, "../solutions");
+const challenges = new Set([dir, solutions].filter(existsSync).flatMap((d) => readdirSync(d).filter((c) => statSync(join(d, c)).isDirectory())));
+for (const challenge of [...challenges].sort()) {
+  let pages;
   try {
-    slugs = stageSlugs(challenge);
+    pages = stagePages(join(challengesDir, challenge, "stages"));
   } catch {
     problems.push(`${challenge}/: no such challenge in challenges/`);
     continue;
   }
-  for (const file of readdirSync(join(dir, challenge)).filter((f) => f.endsWith(".md"))) {
+  const texts = existsSync(join(dir, challenge)) ? readdirSync(join(dir, challenge)).filter((f) => f.endsWith(".md")) : [];
+  for (const file of texts) {
     const slug = basename(file, ".md");
-    if (!slugs.has(slug)) {
-      problems.push(`${challenge}/${file}: no stage has slug ${slug}`);
-      continue;
-    }
-    const [front, body] = splitFrontmatter(readFileSync(join(dir, challenge, file), "utf8"));
-    const out = { html: await marked.parse(body) };
+    if (!pages.some((p) => p.slug === slug)) problems.push(`${challenge}/${file}: no stage has slug ${slug}`);
+  }
+  const snapshots = readSnapshots(join(solutions, challenge), join(challengesDir, challenge, "templates"), pages, problems);
+  for (const { slug } of pages) {
+    const text = texts.includes(`${slug}.md`) ? readFileSync(join(dir, challenge, `${slug}.md`), "utf8") : "";
+    const [front, body] = splitFrontmatter(text);
+    const html = (await marked.parse(body)) + stageCode(snapshots, slug, highlighter);
+    if (!html) continue;
+    const out = { html };
     if (front.teaser) out.teaser = String(front.teaser);
     if (front.video) out.video = String(front.video);
     const path = join(tmp, `${challenge}-${slug}.json`);
     writeFileSync(path, JSON.stringify(out));
     const key = `${BUCKET}/editorials/${challenge}/${slug}.json`;
-    if (dryRun) console.log(`would put ${key}`);
+    if (dryRun) console.log(`would put ${key} (${Math.ceil(html.length / 1024)} KB)`);
     else execFileSync("npx", ["wrangler", "r2", "object", "put", key, "--file", path, "--content-type", "application/json", where, ...persist], { stdio: ["ignore", "ignore", "inherit"] });
     count++;
   }

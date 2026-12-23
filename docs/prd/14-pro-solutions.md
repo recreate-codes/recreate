@@ -30,11 +30,16 @@ kept private and is never part of the public site or repository.
 See [Stage page](04-stage-page.md) for the three states (Pro, free, signed out). The video plays in an
 embedded player (fullscreen and picture-in-picture allowed) above the text.
 
+A solution can also show how the code grows. Below the text come two parts: what this stage changed
+compared with the stage before (or the starter code), file by file as a diff, and all the code after
+this stage, folded.
+
 ## Authoring
 
 - One Markdown file per stage in the private content repo: `editorials/<challenge>/<stage-slug>.md`.
 - Optional header fields: `teaser` (one line shown to free users) and `video` (the video id).
 - Code blocks are highlighted when the editorial is published (Go, Python, JavaScript, TypeScript, Rust, Java, C, C++, Zig, shell, diff, JSON, TOML).
+- Code per stage: `solutions/<challenge>/<language>/stages/<stage page's file name>/` holds the code after that stage. The newest stage's code is in `app/`. The diffs are made when publishing. A solution without a `stages/` folder shows only its text.
 - Publishing checks that each file matches a real challenge and stage, and stops with a list of problems if not.
 - Editorials are published by every site deploy, and can be re-published on their own by running the deploy by hand.
 
@@ -50,6 +55,7 @@ embedded player (fullscreen and picture-in-picture allowed) above the text.
 | SOL-6 | Responses with paid content aren't cached by browsers or proxies | |
 | SOL-7 | A typo in an editorial's challenge or stage name fails publishing | |
 | SOL-8 | Unknown challenge or stage requests get "No such stage." | |
+| SOL-9 | If the solution has code per stage, Pro learners see what the stage changed and all the code after it | Each stage's code passes that stage and every one before it (`just e2e`) |
 
 ## Edge cases
 

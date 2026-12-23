@@ -212,6 +212,9 @@ async function billingChecks() {
     r = await call("GET", "/api/pro/editorial?challenge=kv&stage=respond-to-ping", { as });
     assert.equal(r.status, 200);
     assert.match(r.data.html, /PONG/);
+    assert.match(r.data.html, /What changed/);
+    assert.match(r.data.html, /class="line add"/);
+    assert.match(r.data.html, /All the code after this stage/);
     assert.match(r.headers.get("cache-control"), /private/);
     const m = r.data.video.iframe.match(/^https:\/\/customer-testcode\.cloudflarestream\.com\/([^/]+)\/iframe$/);
     assert.ok(m, r.data.video.iframe);
@@ -223,7 +226,7 @@ async function billingChecks() {
       const pub = await crypto.subtle.importKey("jwk", JSON.parse(process.env.TEST_STREAM_PUBLIC_JWK), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
       assert.ok(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", pub, Buffer.from(sig, "base64url"), new TextEncoder().encode(`${h}.${p}`)), "video token signature");
     }
-    step("Pro: editorial HTML and a signed video link");
+    step("Pro: editorial HTML with the stage's code, and a signed video link");
 
     // Submissions.
     assert.equal((await call("POST", "/api/submissions", { token, body: { project_id: crypto.randomUUID(), files } })).status, 409, "unsynced project");

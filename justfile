@@ -100,15 +100,22 @@ e2e challenge="" languages="":
         if "$cli" test >/dev/null 2>&1; then
           echo "FAIL: the untouched $lang template passed stage 1"; exit 1
         fi
-        cp -R "$pro/solutions/$challenge/$lang/app/." app/
+        solution="$pro/solutions/$challenge/$lang"
+        [ -d "$solution/stages" ] || cp -R "$solution/app/." app/
         stages=$(grep -c '"slug"' .recreate/stages.json)
         # Step through the first stages one by one to check each unlocks the
         # next. Long challenges then jump to the last stage, which reruns all.
         i=1
         while [ "$i" -le "$stages" ]; do
+          # With code for every stage, each stage is tested with its own.
+          # The newest stage's code is in app/.
+          if [ -d "$solution/stages" ]; then
+            code=$(ls -d "$solution/stages/$(printf %03d "$i")"-* 2>/dev/null || echo "$solution/app")
+            rm -rf app && cp -R "$code" app
+          fi
           "$cli" test >/dev/null 2>&1 || { echo "FAIL: $challenge $lang stage $i"; "$cli" test; exit 1; }
           i=$((i + 1))
-          if [ "$i" -eq 4 ] && [ "$stages" -gt 10 ]; then
+          if [ "$i" -eq 4 ] && [ "$stages" -gt 10 ] && [ ! -d "$solution/stages" ]; then
             sed -i.bak "s/^stage = .*/stage = $stages/" recreate.toml && rm -f recreate.toml.bak
             i=$stages
           fi
