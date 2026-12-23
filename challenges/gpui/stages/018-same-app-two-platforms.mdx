@@ -1,0 +1,39 @@
+---
+title: One app, two platforms
+order: 18
+module: Headless platform
+difficulty: medium
+slug: same-app-two-platforms
+---
+
+This is what the last two modules were for. The tester has a small note-taking app: it opens a
+window, reacts to resizes, copies text, emits events and sets the title. It's written only against
+your core.
+
+It runs once on the tester's platform and once on yours. Nobody tells the app which is which, and it
+must not be able to tell.
+
+## What to do
+
+```rust
+impl TestAppContext {
+    pub fn quit(&self);
+}
+```
+
+`quit` ends the app the way a system would: through the platform, which calls the `on_quit`
+callback. Afterwards no windows are left, and every entity the app held is released.
+
+If the two runs differ, one of three things is wrong. The core may assume something about its
+platform, your platform may break a promise the trait makes, or the trait may not say something it
+should. The third is the interesting one: write it down in the trait's comments.
+
+## How it's tested
+
+The same function starts the app on both platforms. In both runs the window is resized twice with
+the same random sizes, with a refresh after each. Then the title is read, and the app ends.
+
+The app logs every render, event and release. Both logs must match what's expected, line by line.
+After `quit`, `cx.windows()` is empty.
+
+You now have a UI library with a clean line through the middle, and a platform to test it on.

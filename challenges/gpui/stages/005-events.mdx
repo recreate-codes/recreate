@@ -1,0 +1,52 @@
+---
+title: Typed events
+order: 5
+module: App core
+difficulty: medium
+slug: events
+---
+
+`notify` says "something changed". Sometimes that isn't enough: a player *died*, a file was
+*saved*. For those, entities emit events, which are plain Rust values.
+
+An entity type declares which events it can emit by implementing a trait with nothing in it:
+
+```rust
+struct Player;
+struct Moved(i64);
+struct Died;
+
+impl EventEmitter<Moved> for Player {}
+impl EventEmitter<Died> for Player {}
+```
+
+Now `cx.emit(Moved(3))` compiles inside a `Player`, and `cx.emit("hello")` doesn't.
+
+## What to do
+
+```rust
+pub trait EventEmitter<E: 'static>: 'static {}
+
+impl<T: 'static> Context<'_, T> {
+    pub fn emit<E: 'static>(&mut self, event: E) where T: EventEmitter<E>;
+    pub fn subscribe<W: EventEmitter<E>, E: 'static>(
+        &mut self,
+        entity: &Entity<W>,
+        on_event: impl FnMut(&mut T, Entity<W>, &E, &mut Context<T>) + 'static,
+    ) -> Subscription;
+}
+```
+
+- Events go through the same queue as notifications, as `Box<dyn Any>`.
+- Unlike notifications, events are never merged. Two equal events are two events.
+- A subscriber gets only the event type it asked for. Getting another type is no reason to drop
+  its subscription.
+
+## How it's tested
+
+A game subscribes to a player's `Moved` and `Died` events. In one update the player emits
+`Moved`, `Died`, `Moved` and the same `Moved` again. All four must arrive after the update ends, in
+that order.
+
+Then the game subscribes to a second player's `Died`. Both players emit, and each handler must
+hear only its own player. Dropping the second `Subscription` silences that one.

@@ -146,6 +146,7 @@ Needs Go 1.27.5+, Node 22+ and Docker.
 ./scripts/package.sh     # build everything a release needs into dist/
 ./scripts/e2e.sh         # init + test every reference solution (from ../recreate-pro) through every stage
 ./scripts/check-real-redis.sh   # run the kv tester against real Redis 8
+./scripts/check-real-gpui.sh    # run the gpui tester's app-level stages against the real gpui crate
 
 cd site && npm install && npm run dev   # the stage site on http://localhost:4321
 ```
@@ -180,3 +181,6 @@ export RECREATE_RELEASE_URL="file://$PWD/dist"
 - `kv`: the full Redis course in 13 modules and 124 stages, from `PING` to
   replication. The tester passes against real Redis 8, and the Go solution passes every
   stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
+- `gpui`: a platform-independent UI library in Rust. In progress: the first 3 of 11
+  modules, 18 stages. The learner writes a library, so the tester compiles its own Rust
+  checks against it. See `docs/gpui-tester.md`.

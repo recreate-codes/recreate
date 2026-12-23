@@ -1,0 +1,67 @@
+---
+title: Listen to the platform
+order: 9
+module: Platform boundary
+difficulty: medium
+slug: listen-to-the-platform
+---
+
+So far the core calls the platform. Now the platform calls back: the user drags a window's edge,
+moves it to another display, or clicks its close button.
+
+The core registers closures on the `PlatformWindow` for this. The platform doesn't know what's in
+them, just as the core doesn't know what's in the platform.
+
+## What to do
+
+Add these to `PlatformWindow`. Give each an empty default body, so a platform that has nothing to
+report can leave it out:
+
+```rust
+/// Called with the new size and scale factor when either changes.
+fn on_resize(&self, callback: Box<dyn FnMut(Size<Pixels>, f32)>);
+/// Called when the user asks to close the window. False keeps it open.
+fn on_should_close(&self, callback: Box<dyn FnMut() -> bool>);
+/// Called once the window is gone.
+fn on_close(&self, callback: Box<dyn FnOnce()>);
+```
+
+Register all three when you create a window, and let apps hear about them:
+
+```rust
+impl<T: 'static> Context<'_, T> {
+    pub fn observe_window_bounds(
+        &self,
+        window: &mut Window,
+        f: impl FnMut(&mut T, &mut Window, &mut Context<T>) + 'static,
+    ) -> Subscription;
+}
+
+impl Window {
+    pub fn on_window_should_close(
+        &mut self,
+        cx: &App,
+        f: impl Fn(&mut Window, &mut App) -> bool + 'static,
+    );
+}
+```
+
+- Hold the app **weakly** in these callbacks. The app owns the window, and the window owns the
+  callbacks.
+- Update the `Window`'s own size and scale factor before you call observers.
+- A window with no `on_window_should_close` handler may close.
+- When the platform reports that a window is gone, remove it from the app. That drops the root
+  view, unless someone else holds a handle to it.
+
+## How it's tested
+
+The tester plays the user with two windows open.
+
+1. It clicks the close button. The app's handler says no as long as the window is narrow.
+2. It resizes the first window to a random size, then changes its scale factor. The observer must
+   see the new values both times. Resizing the second window must not reach the first one's
+   observer.
+3. It clicks both close buttons. The first window is wide enough now, and the second never had a
+   handler, so both answers are yes.
+4. It closes the first window. The view is released and the platform's window dropped. The second
+   window stays.

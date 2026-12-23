@@ -1,0 +1,57 @@
+---
+title: Release entities nobody uses
+order: 3
+module: App core
+difficulty: medium
+slug: entity-lifetimes
+---
+
+The app owns the values, but it shouldn't keep them forever. An entity should live exactly as
+long as someone holds a handle to it. So handles count references, like `Rc`.
+
+There's a catch. A handle can be dropped anywhere, also in code that has no access to the app. The
+handle can't remove the value by itself. It can only leave a note, and the app acts on the note
+the next time an update ends.
+
+## What to do
+
+```rust
+impl<T: 'static> Entity<T> {
+    pub fn downgrade(&self) -> WeakEntity<T>;
+}
+
+impl<T: 'static> WeakEntity<T> {
+    pub fn upgrade(&self) -> Option<Entity<T>>;
+    // An error if the entity is gone.
+    pub fn update<R>(
+        &self,
+        cx: &mut App,
+        f: impl FnOnce(&mut T, &mut Context<T>) -> R,
+    ) -> Result<R>;
+}
+
+impl<T: 'static> Context<'_, T> {
+    pub fn weak_entity(&self) -> WeakEntity<T>;
+    // Called with the value just before it is dropped.
+    pub fn on_release(&self, f: impl FnOnce(&mut T, &mut App) + 'static) -> Subscription;
+}
+```
+
+- `Result<T>` is `std::result::Result<T, Box<dyn std::error::Error>>`. Export it as `gpui::Result`,
+  because the platform traits use it from stage 8 on.
+- `Subscription` stands for a registered callback. Dropping it unregisters the callback, and
+  `detach(self)` keeps the callback for as long as the entity lives.
+- Updates can nest: `Entity::update` inside `App::update`, for example. Count the depth, and
+  release entities only when the outermost update ends.
+- Dropping a value can drop the last handle to another entity. Keep going until nothing is left.
+
+<Callout>If a view holds a strong handle to its parent and the parent holds one to the view, neither is ever released. That's what weak handles are for.</Callout>
+
+## How it's tested
+
+The tester's entities log when `on_release` runs and when the value is really dropped.
+
+1. With two handles to one document, dropping the first does nothing. Dropping the second runs
+   `on_release`, then drops the value. After that, `upgrade` returns `None` and `update` an error.
+2. A document created and dropped inside one update is still there until that update ends.
+3. A folder holds the only handle to a document. Dropping the folder releases both.

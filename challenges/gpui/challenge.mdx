@@ -1,0 +1,31 @@
+---
+title: Build your own GPUI
+summary: Build a UI library whose core doesn't know which platform it runs on, then give it platforms to run on.
+difficulty: hard
+languages: [rust]
+system: GPUI
+kind: A platform-independent UI library
+icon: gpui
+modules:
+  - name: App core
+    summary: One owner for all state, handles to reach it, and a queue that keeps updates in order.
+  - name: Platform boundary
+    summary: Two traits that hold everything the core may ask of an operating system.
+  - name: Headless platform
+    summary: Your first backend. It has no screen, so tests can play the user and the display.
+---
+
+[GPUI](https://github.com/zed-industries/gpui) is the Rust UI library behind the Zed editor. The
+same app code runs on macOS, Windows, Linux and the web, because almost all of the library has
+never heard of any of them. In this project you build that library, and the main thing you learn
+is where to draw the line.
+
+You start with the core: an app that owns every piece of state, and a rule for what happens when
+state changes. Then you write down what the core needs from an operating system as two traits, and
+nothing else gets through. Last, you write the first backend for those traits: one with no screen
+at all, which is also how you test everything you build later.
+
+You write the library, not a program. The tests are small Rust apps that use your crate the way
+an app would, so public names and signatures matter. Each stage lists the ones it adds.
+
+<Callout>The names are GPUI's own. Where a test uses only GPUI's API, it also passes against the real `gpui` crate. The platform traits are a smaller version of GPUI's, which have well over a hundred methods.</Callout>

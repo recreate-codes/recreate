@@ -1,0 +1,48 @@
+---
+title: Notify and observe
+order: 4
+module: App core
+difficulty: medium
+slug: notify-and-observe
+---
+
+Now entities can react to each other. An entity that changed calls `cx.notify()`. Whoever called
+`cx.observe` on it hears about it, reads the new state, and does what it wants.
+
+Observers don't run inside `notify`. At that moment the entity is still on a lease, so an observer
+couldn't read it. Instead `notify` adds an **effect** to a queue, and the app runs the queue when
+the outermost update ends.
+
+This has a second benefit. If an entity notifies three times in one update, the observers need
+to run only once: they look at the final state anyway.
+
+## What to do
+
+```rust
+impl<T: 'static> Context<'_, T> {
+    pub fn notify(&mut self);
+    pub fn observe<W: 'static>(
+        &mut self,
+        entity: &Entity<W>,
+        on_notify: impl FnMut(&mut T, Entity<W>, &mut Context<T>) + 'static,
+    ) -> Subscription;
+}
+```
+
+- Keep only one pending notification per entity.
+- Hold the observer *and* the observed entity weakly in the callback you store. Observing
+  something must not keep it alive.
+- When the observing entity is gone, forget its callback.
+- A callback may subscribe or unsubscribe while you're going through the list. Take the list out
+  of the app while you call it, and merge new callbacks in afterwards.
+
+## How it's tested
+
+A display observes a counter and logs what it sees.
+
+1. Set the count and notify: one line, with the new count.
+2. Change the count without notifying: nothing. Notify a counter nobody observes: nothing.
+3. Notify three times in one update: nothing until the update ends, then one line.
+4. Add a second display: both log, in the order they subscribed.
+5. Drop the second display's `Subscription`: only the first logs.
+6. Drop the first display itself: nobody does.

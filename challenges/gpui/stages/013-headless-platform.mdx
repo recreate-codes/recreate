@@ -1,0 +1,49 @@
+---
+title: Your first backend
+order: 13
+module: Headless platform
+difficulty: easy
+slug: headless-platform
+---
+
+Until now the tester brought the platform. Now you write one. The first one is the simplest there
+is: **headless**, with no screen, no mouse and no user.
+
+It's more than a warm-up. A UI library is hard to test on a real desktop, where windows open late,
+steal focus and depend on the machine. On a platform you control, a test plays the user and the
+display itself, and gets the same result every time. GPUI's own tests run this way, and so will
+every module after this one.
+
+## What to do
+
+```rust
+impl HeadlessPlatform {
+    pub fn new() -> Rc<Self>;
+}
+impl Platform for HeadlessPlatform { /* .. */ }
+
+/// An app on a headless platform of its own.
+#[derive(Clone)]
+pub struct TestAppContext { /* .. */ }
+
+impl TestAppContext {
+    pub fn single() -> Self;
+    pub fn update<R>(&self, f: impl FnOnce(&mut App) -> R) -> R;
+    pub fn read<R>(&self, f: impl FnOnce(&App) -> R) -> R;
+}
+```
+
+- `run` has no events to wait for. It calls `on_ready` and returns.
+- Keep the clipboard in a field of the platform. The computer's real one would leak between tests.
+- `TestAppContext` holds the app and the platform, so a test can reach both from outside. A clone
+  is another handle to the same app.
+
+Put this in its own file, and let it use the core only through the traits and what `Application`
+uses. If you need something private from the core, the boundary may be in the wrong place.
+
+## How it's tested
+
+1. An app runs on `HeadlessPlatform::new()`, and its closure has run when `run` returns.
+2. A `TestAppContext` creates an entity in one `update`, changes it in another, and sees the result
+   in `read`.
+3. A second `TestAppContext` doesn't see what the first one copied. A clone of the first does.

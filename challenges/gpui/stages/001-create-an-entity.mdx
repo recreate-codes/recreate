@@ -1,0 +1,54 @@
+---
+title: Create an entity
+order: 1
+module: App core
+difficulty: easy
+slug: create-an-entity
+---
+
+A user interface is a web of objects that refer to each other: a window shows a list, the list
+shows documents, a status bar watches the same documents. In Rust, objects that all hold
+references to each other are painful to write.
+
+GPUI's answer is that **the app owns everything**. You hand a value to the app and get back an
+`Entity<T>`: a small handle that says which value you mean. To read the value, you need the
+handle and the app.
+
+```rust
+let mut app = App::without_platform();
+let counter: Entity<Counter> = app.update(|cx| cx.new(|_| Counter { count: 1 }));
+app.update(|cx| assert_eq!(counter.read(cx).count, 1));
+```
+
+By convention, a variable that gives access to the app is called `cx`, for "context".
+
+## What to do
+
+Add these to your crate, all public and reachable as `gpui::App` and so on:
+
+```rust
+impl App {
+    pub fn without_platform() -> Self;
+    pub fn update<R>(&mut self, f: impl FnOnce(&mut App) -> R) -> R;
+    pub fn new<T: 'static>(&mut self, build: impl FnOnce(&mut Context<T>) -> T) -> Entity<T>;
+}
+
+impl<T: 'static> Entity<T> {
+    pub fn read<'a>(&self, cx: &'a App) -> &'a T;
+}
+```
+
+- Give each entity an id, and keep the values in a map from id to `Box<dyn Any>`.
+- `Context<'a, T>` is the app plus the entity it is about. It must dereference to `App`, mutably
+  too, so everything that takes an `App` also takes a `Context`.
+- `build` can create other entities, so don't hold a borrow of the map while you call it.
+
+<Callout>`App::update` does nothing interesting yet. From stage 3 on, it's the place where the app catches up with what happened inside the closure.</Callout>
+
+## How it's tested
+
+The tester compiles a small Rust program against your crate. It creates three entities of two
+types with random values, then reads them back in a later `update`. Then it creates an entity
+that creates another one inside its `build` closure, and reads the inner one.
+
+If the program doesn't compile, you see the compiler's errors: they name what is missing.
