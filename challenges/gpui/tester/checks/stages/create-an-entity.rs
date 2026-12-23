@@ -6,6 +6,18 @@ struct Counter {
 struct Label(String);
 
 pub fn run() -> Check {
+    #[cfg(not(feature = "real-gpui"))]
+    {
+        use std::rc::Rc;
+
+        step("create an app on HeadlessPlatform::new()");
+        let platform: Rc<HeadlessPlatform> = HeadlessPlatform::new();
+        let watch = Rc::downgrade(&platform);
+        let _app = App::with_platform(platform);
+        let kept = watch.upgrade().is_some();
+        expect("the app keeps its platform", kept, true)?;
+    }
+
     #[allow(unused_mut)]
     let mut app = new_app();
     let (a, b, name) = (random(1, 999), random(1000, 1999), word());

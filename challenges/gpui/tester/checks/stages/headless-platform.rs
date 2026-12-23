@@ -20,6 +20,25 @@ pub fn run() -> Check {
             log.take(),
             lines(["ready"]),
         )?;
+
+        step("run an app that holds an entity and calls cx.quit()");
+        let in_app = log.clone();
+        Application::with_platform(HeadlessPlatform::new()).run(move |cx: &mut App| {
+            let root = cx.new(|_| OnDrop(in_app.clone(), "root dropped"));
+            let keep = root.clone();
+            root.update(cx, |_, cx| {
+                let this = cx.entity();
+                cx.observe(&this, move |_, _, _| drop(keep.clone()))
+                    .detach();
+            });
+            cx.quit();
+            in_app.add("closure ends");
+        });
+        expect(
+            "the log once `run` has returned",
+            log.take(),
+            lines(["closure ends", "root dropped"]),
+        )?;
     }
 
     let n = random(1, 999);

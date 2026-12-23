@@ -1,13 +1,14 @@
 ---
-title: Your first backend
+title: Make the stand-in work
 order: 13
 module: Headless platform
 difficulty: easy
 slug: headless-platform
 ---
 
-Until now the tester brought the platform. Now you write one. The first one is the simplest there
-is: **headless**, with no screen, no mouse and no user.
+`HeadlessPlatform` has been a stand-in since stage 1. Now you make it do what the traits promise. It
+still isn't a real platform: it's **headless**, with no operating system behind it, no screen, no
+mouse and no user. But an app can start on it, open windows and quit, and can't tell the difference.
 
 It's more than a warm-up. A UI library is hard to test on a real desktop, where windows open late,
 steal focus and depend on the machine. On a platform you control, a test plays the user and the
@@ -16,12 +17,9 @@ every module after this one.
 
 ## What to do
 
-```rust
-impl HeadlessPlatform {
-    pub fn new() -> Rc<Self>;
-}
-impl Platform for HeadlessPlatform { /* .. */ }
+Finish `impl Platform for HeadlessPlatform`, and add a way for tests to hold an app:
 
+```rust
 /// An app on a headless platform of its own.
 #[derive(Clone)]
 pub struct TestAppContext { /* .. */ }
@@ -33,7 +31,8 @@ impl TestAppContext {
 }
 ```
 
-- `run` has no events to wait for. It calls `on_ready` and returns.
+- `run` has no events to wait for. It calls `on_ready` and returns, as before.
+- `quit` calls what was registered with `on_quit`. There is no system to do it later.
 - Keep the clipboard in a field of the platform. The computer's real one would leak between tests.
 - `TestAppContext` holds the app and the platform, so a test can reach both from outside. A clone
   is another handle to the same app.
@@ -43,7 +42,8 @@ uses. If you need something private from the core, the boundary may be in the wr
 
 ## How it's tested
 
-1. An app runs on `HeadlessPlatform::new()`, and its closure has run when `run` returns.
+1. An app runs on `HeadlessPlatform::new()`, and its closure has run when `run` returns. Another one
+   calls `cx.quit()` while it holds an entity, and the entity is dropped once the closure ends.
 2. A `TestAppContext` creates an entity in one `update`, changes it in another, and sees the result
    in `read`.
 3. A second `TestAppContext` doesn't see what the first one copied. A clone of the first does.

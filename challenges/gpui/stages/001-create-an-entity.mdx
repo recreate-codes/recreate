@@ -15,21 +15,42 @@ GPUI's answer is that **the app owns everything**. You hand a value to the app a
 handle and the app.
 
 ```rust
-let mut app = App::without_platform();
+let mut app = App::with_platform(HeadlessPlatform::new());
 let counter: Entity<Counter> = app.update(|cx| cx.new(|_| Counter { count: 1 }));
 app.update(|cx| assert_eq!(counter.read(cx).count, 1));
 ```
 
 By convention, a variable that gives access to the app is called `cx`, for "context".
 
+An app also needs a **platform**: whatever it runs on, such as macOS, Windows or Linux. The app
+reaches it only through a trait, `Platform`. Your app asks nothing of it yet, so the trait is empty.
+
+The starter code has the trait, and a stand-in to pass to your app: `HeadlessPlatform`. It isn't a
+real platform. There's no operating system behind it and no screen. You give the trait its methods in
+module 2, and make the stand-in work in module 3.
+
 ## What to do
+
+The starter code already has these:
+
+```rust
+pub trait Platform: 'static {}
+
+impl HeadlessPlatform {
+    pub fn new() -> Rc<Self>;
+}
+impl Platform for HeadlessPlatform {}
+
+impl App {
+    pub fn with_platform(platform: Rc<dyn Platform>) -> Self;
+    pub fn update<R>(&mut self, f: impl FnOnce(&mut App) -> R) -> R;
+}
+```
 
 Add these to your crate, all public and reachable as `gpui::App` and so on:
 
 ```rust
 impl App {
-    pub fn without_platform() -> Self;
-    pub fn update<R>(&mut self, f: impl FnOnce(&mut App) -> R) -> R;
     pub fn new<T: 'static>(&mut self, build: impl FnOnce(&mut Context<T>) -> T) -> Entity<T>;
 }
 
@@ -43,12 +64,15 @@ impl<T: 'static> Entity<T> {
   too, so everything that takes an `App` also takes a `Context`.
 - `build` can create other entities, so don't hold a borrow of the map while you call it.
 
+<Callout>`App::with_platform` and `HeadlessPlatform` are this project's names. In GPUI you can't create an `App` directly: you start an `Application`, which you build in stage 7. GPUI's own stand-in is internal, and is called `TestPlatform`.</Callout>
+
 <Callout>`App::update` does nothing interesting yet. From stage 3 on, it's the place where the app catches up with what happened inside the closure.</Callout>
 
 ## How it's tested
 
-The tester compiles a small Rust program against your crate. It creates three entities of two
-types with random values, then reads them back in a later `update`. Then it creates an entity
-that creates another one inside its `build` closure, and reads the inner one.
+The tester compiles a small Rust program against your crate. It checks that the app keeps the
+platform you give it. Then it creates three entities of two types with random values, and reads
+them back in a later `update`. Last, it creates an entity that creates another one inside its
+`build` closure, and reads the inner one.
 
 If the program doesn't compile, you see the compiler's errors: they name what is missing.

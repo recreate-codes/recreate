@@ -1,6 +1,10 @@
 use std::{cell::RefCell, rc::Rc};
 
-use crate::{fake::FakePlatform, support::*, views::Counter};
+use crate::{
+    fake::{BarePlatform, FakePlatform},
+    support::*,
+    views::Counter,
+};
 
 pub fn run() -> Check {
     let platform = FakePlatform::new();
@@ -80,8 +84,8 @@ pub fn run() -> Check {
         .take()
         .unwrap_or(Err("Application::run never called its closure".into()))?;
 
-    step("open a window on an app that has no platform");
-    let mut app = App::without_platform();
+    step("open a window on a platform that doesn't implement open_window");
+    let mut app = App::with_platform(Rc::new(BarePlatform));
     let refused = app.update(|cx| {
         cx.open_window(WindowOptions::default(), |_, cx| {
             cx.new(|_| Counter::new(0, &renders))

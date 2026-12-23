@@ -37,6 +37,14 @@ The Rust files are embedded in the Go binary, so the release files stay the same
 Output: `>` is what the check does, `<` is a value that was right, `[your code]` is anything the
 learner's crate prints. A failure ends with the `RECREATE_SEED` that repeats its random values.
 
+### The stand-in platform
+
+The starter code has an empty `Platform` trait and a `HeadlessPlatform` that implements it, so an
+app has a platform from stage 1. Stage 7 gives the trait methods, and stages 13 to 17 make
+`HeadlessPlatform` work. `App::with_platform` and `HeadlessPlatform` are the only names that apps
+in the checks use and GPUI doesn't have. Against the real crate, `new_app()` in `support.rs` uses
+`TestAppContext::single()` instead.
+
 ### Traits that grow
 
 Later stages add methods to `Platform` and `PlatformWindow`. The tester's platform implements

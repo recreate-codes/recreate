@@ -55,10 +55,10 @@ pub fn expect_panic(what: &str, text: &str, f: impl FnOnce()) -> Check {
     }
 }
 
-/// An app to put entities in, before there is a platform.
+/// An app to put entities in, on the learner's stand-in platform.
 #[cfg(not(feature = "real-gpui"))]
 pub fn new_app() -> App {
-    App::without_platform()
+    App::with_platform(HeadlessPlatform::new())
 }
 
 #[cfg(feature = "real-gpui")]

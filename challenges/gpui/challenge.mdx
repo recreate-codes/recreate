@@ -12,7 +12,7 @@ modules:
   - name: Platform boundary
     summary: Two traits that hold everything the core may ask of an operating system.
   - name: Headless platform
-    summary: Your first backend. It has no screen, so tests can play the user and the display.
+    summary: Make the stand-in from stage 1 work. It has no screen, so tests can play the user and the display.
 ---
 
 [GPUI](https://github.com/zed-industries/gpui) is the Rust UI library behind the Zed editor. The
@@ -21,11 +21,12 @@ never heard of any of them. In this project you build that library, and the main
 is where to draw the line.
 
 You start with the core: an app that owns every piece of state, and a rule for what happens when
-state changes. Then you write down what the core needs from an operating system as two traits, and
-nothing else gets through. Last, you write the first backend for those traits: one with no screen
-at all, which is also how you test everything you build later.
+state changes. It runs on a stand-in for a platform, which does nothing. Then you write down what the
+core needs from an operating system as two traits, and nothing else gets through. Last, you make the
+stand-in work. It isn't a real platform, because it has no screen, but it's how you test everything
+you build later.
 
 You write the library, not a program. The tests are small Rust apps that use your crate the way
 an app would, so public names and signatures matter. Each stage lists the ones it adds.
 
-<Callout>The names are GPUI's own. Where a test uses only GPUI's API, it also passes against the real `gpui` crate. The platform traits are a smaller version of GPUI's, which have well over a hundred methods.</Callout>
+<Callout>Almost all names are GPUI's own, and the pages say which ones aren't. Where a test uses only GPUI's API, it also passes against the real `gpui` crate. The platform traits are a smaller version of GPUI's, which have well over a hundred methods.</Callout>

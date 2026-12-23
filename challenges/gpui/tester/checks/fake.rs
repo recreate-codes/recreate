@@ -118,10 +118,10 @@ impl Platform for FakePlatform {
 }
 
 /// The least a platform can be: only the methods without a default.
-#[cfg(feature = "stage-12")]
+#[cfg(feature = "stage-8")]
 pub struct BarePlatform;
 
-#[cfg(feature = "stage-12")]
+#[cfg(feature = "stage-8")]
 impl Platform for BarePlatform {
     fn run(&self, on_ready: Box<dyn FnOnce()>) {
         on_ready();

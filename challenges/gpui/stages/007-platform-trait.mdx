@@ -6,11 +6,11 @@ difficulty: medium
 slug: platform-trait
 ---
 
-Your core works, and it hasn't mentioned an operating system once. From here on it needs one: to
-start, to open windows, to hear about the mouse. The usual way to get this wrong is to call the
+Your app has had a platform since stage 1, and hasn't asked it for anything. From here on it has to:
+to start, to open windows, to hear about the mouse. The usual way to get this wrong is to call the
 system from wherever it's convenient, and to look for those places again when you port the app.
 
-Instead, write down everything the core needs in a trait. The core only ever sees
+Instead, write down everything the core needs in the `Platform` trait. The core only ever sees
 `Rc<dyn Platform>`. Whoever starts the app decides what's behind it.
 
 ```rust
@@ -51,7 +51,9 @@ Put the app in something like `Rc<RefCell<App>>`. Give the `on_quit` callback a 
 the platform keeps the app alive until it calls that callback. In the callback, drop the app's
 windows, observers and subscriptions, and with them the entities they hold.
 
-`App::without_platform()` keeps working, as an app whose `quit` does nothing.
+`HeadlessPlatform` has to compile too. It's still a stand-in: let `run` call `on_ready`, and leave
+`quit` and `on_quit` empty until module 3. `App::with_platform` keeps working for an app you hold
+yourself. Nothing the platform reports reaches such an app; that takes `Application::run`.
 
 <Callout>The app owns the platform, and the platform's callback owns the app. That's a cycle, on purpose, and quitting is what breaks it.</Callout>
 

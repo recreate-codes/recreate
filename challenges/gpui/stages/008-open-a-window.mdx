@@ -88,4 +88,4 @@ impl<V: Render> WindowHandle<V> {     // Copy
    the title, which must reach the platform.
 3. With two windows open, the platform refuses a third. You get an error, `cx.windows()` still
    has two, and the first window still works.
-4. Opening a window on an app without a platform is an error too.
+4. On a platform that implements only `run`, `quit` and `on_quit`, opening a window is an error too.

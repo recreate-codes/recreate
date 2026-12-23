@@ -55,7 +55,7 @@ var stages = []stage{
 	{"re-entrant-callbacks", "Callbacks while the app is busy", modPlatform, false},
 	{"optional-features", "Features a platform lacks", modPlatform, false},
 
-	{"headless-platform", "Your first backend", modHeadless, true},
+	{"headless-platform", "Make the stand-in work", modHeadless, true},
 	{"headless-windows", "Windows without a screen", modHeadless, true},
 	{"headless-resize", "Resize without a mouse", modHeadless, true},
 	{"headless-close", "Close without a button", modHeadless, true},
