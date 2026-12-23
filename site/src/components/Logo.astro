@@ -5,12 +5,12 @@ const icon = icons[name];
 ---
 {icon && (
   icon.stroke ? (
-    <svg role="img" aria-label={icon.title} viewBox="0 0 24 24" width={size} height={size} fill="none" stroke={icon.color} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <svg role="img" aria-label={icon.title} viewBox={icon.viewBox ?? "0 0 24 24"} width={size} height={size} fill="none" stroke={icon.color} stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
       <title>{icon.title}</title>
       <path d={icon.path} />
     </svg>
   ) : (
-    <svg role="img" aria-label={icon.title} viewBox="0 0 24 24" width={size} height={size} fill={icon.color}>
+    <svg role="img" aria-label={icon.title} viewBox={icon.viewBox ?? "0 0 24 24"} width={size} height={size} fill={icon.color}>
       <title>{icon.title}</title>
       <path d={icon.path} />
     </svg>
