@@ -8,87 +8,99 @@ use crate::{
 
 pub fn run() -> Check {
     let platform = FakePlatform::new();
-    let renders = Log::default();
     let result: Rc<RefCell<Option<Check>>> = Rc::default();
-    let (title, renamed) = (word(), word());
+    let title = word();
     let (width, height) = (random(200, 900) as f32, random(200, 900) as f32);
     let n = random(1, 99);
 
-    step(format!(
-        "open a {width} x {height} window called {title:?} that shows Counter({n})"
-    ));
-    let (out, fake, log) = (result.clone(), platform.clone(), renders.clone());
-    let (first_title, second_title) = (title.clone(), renamed.clone());
+    step(format!("open a {width} x {height} window called {title:?}"));
+    let (out, fake) = (result.clone(), platform.clone());
     Application::with_platform(platform.clone()).run(move |cx: &mut App| {
         let check = (|| {
+            let unused = Log::default();
             let options = WindowOptions {
-                title: first_title.clone(),
+                title: title.clone(),
                 size: size(px(width), px(height)),
                 ..Default::default()
             };
-            let window = cx
+            let mut seen = None;
+            let mut root = None;
+            let first = cx
                 .open_window(options, |window, cx| {
-                    log.add(format!("built at {:?}", window.viewport_size()));
-                    cx.new(|_| Counter::new(n, &log))
+                    seen = Some((window.viewport_size(), window.scale_factor()));
+                    let counter = cx.new(|_| Counter::new(n, &unused));
+                    root = Some(counter.downgrade());
+                    counter
                 })
                 .map_err(|e| format!("cx.open_window failed: {e}"))?;
             expect(
                 "the platform window's title",
                 fake.window(0)?.0.borrow().title.clone(),
-                first_title,
+                title,
             )?;
-            let want = vec![
-                format!("built at {:?}", size(px(width), px(height))),
-                format!("render {n}"),
-            ];
-            expect("what the view saw", log.take(), want)?;
-
-            step(format!(
-                "window.update: read the size and scale, and rename it to {second_title:?}"
-            ));
-            let seen = window.update(cx, |view, window, _| {
-                view.value += 1;
-                window.set_window_title(&second_title);
-                (window.viewport_size(), window.scale_factor())
-            });
-            let (size_, scale) = seen.map_err(|e| format!("window.update failed: {e}"))?;
-            expect("window.viewport_size()", size_, size(px(width), px(height)))?;
-            expect("window.scale_factor()", scale, 1.5)?;
             expect(
-                "the platform window's title",
-                fake.window(0)?.0.borrow().title.clone(),
-                second_title,
+                "size and scale factor that build_root saw",
+                seen,
+                Some((size(px(width), px(height)), 1.5)),
             )?;
 
             step("open a second window, then make the platform refuse a third");
-            let other = Log::default();
-            cx.open_window(WindowOptions::default(), |_, cx| {
-                cx.new(|_| Counter::new(0, &other))
-            })
-            .map_err(|e| format!("cx.open_window failed: {e}"))?;
+            let second = cx
+                .open_window(WindowOptions::default(), |_, cx| {
+                    cx.new(|_| Counter::new(0, &unused))
+                })
+                .map_err(|e| format!("cx.open_window failed: {e}"))?;
+            fn any(handle: impl Into<AnyWindowHandle>) -> AnyWindowHandle {
+                handle.into()
+            }
+            let (first, second) = (any(first), any(second));
+            expect("first == second", first == second, false)?;
             expect("cx.windows().len()", cx.windows().len(), 2)?;
             fake.refuses_windows.set(true);
             let refused = cx.open_window(WindowOptions::default(), |_, cx| {
-                cx.new(|_| Counter::new(0, &other))
+                cx.new(|_| Counter::new(0, &unused))
             });
             expect("cx.open_window(..).is_err()", refused.is_err(), true)?;
-            expect("cx.windows().len()", cx.windows().len(), 2)?;
-            let value = window
-                .update(cx, |view, _, _| view.value)
-                .map_err(|e| e.to_string())?;
-            expect("the first window's counter", value, n + 1)
+            let open = cx.windows();
+            let both = open.len() == 2 && open.contains(&first) && open.contains(&second);
+            expect("cx.windows() has just the first two", both, true)?;
+            let closed = fake.window(0)?.0.borrow().closed;
+            expect("the first platform window was dropped", closed, false)?;
+
+            Ok(root)
         })();
-        out.replace(Some(check));
+        // Look at the view once this update is over.
+        let out = out.clone();
+        match check {
+            Err(why) => {
+                out.replace(Some(Err(why)));
+            }
+            Ok(root) => cx.defer(move |cx| {
+                let value = root
+                    .and_then(|root| root.upgrade())
+                    .map(|counter| counter.read(cx).value);
+                out.replace(Some(expect(
+                    "the root view the window keeps alive",
+                    value,
+                    Some(n),
+                )));
+            }),
+        }
     });
     result
         .take()
         .unwrap_or(Err("Application::run never called its closure".into()))?;
 
+    step("the platform ends the app");
+    platform.end()?;
+    let closed = platform.window(0)?.0.borrow().closed;
+    expect("the platform window was dropped", closed, true)?;
+
     step("open a window on a platform that doesn't implement open_window");
     let mut app = App::with_platform(Rc::new(BarePlatform));
     let refused = app.update(|cx| {
         cx.open_window(WindowOptions::default(), |_, cx| {
-            cx.new(|_| Counter::new(0, &renders))
+            cx.new(|_| Counter::new(0, &Log::default()))
         })
         .is_err()
     });

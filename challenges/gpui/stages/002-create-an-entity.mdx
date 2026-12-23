@@ -1,0 +1,78 @@
+---
+title: Store a value
+order: 2
+module: App core
+difficulty: medium
+slug: create-an-entity
+---
+
+A user interface is a web of objects that refer to each other: a window shows a list, the list
+shows documents, a status bar watches the same documents. In Rust, objects that all hold
+references to each other are painful to write.
+
+GPUI's answer is that **the app owns everything**. You hand a value to the app and get back a small
+**handle** that says which value you mean. To read the value, you need the handle and the app. A
+value that the app owns is called an **entity**, and its handle is an `Entity<T>`.
+
+```rust
+struct Counter { count: i64 }
+
+let counter: Entity<Counter> = app.update(|cx| cx.new(|_| Counter { count: 1 }));
+app.update(|cx| assert_eq!(counter.read(cx).count, 1));
+```
+
+`cx.new` takes a closure that builds the value, and not the value itself. The closure gets the app, so
+it can create the other entities that this one needs. The example doesn't need any, so it ignores
+the argument with `|_|`.
+
+## One map for every type
+
+The app can hold counters, documents and types you've never heard of, all at once. A `HashMap` has one
+value type, though. Two pieces of Rust's standard library solve this:
+
+- **`Box<dyn Any>`** is a box around a value of any `'static` type. The map doesn't know what's in it.
+  `downcast_ref::<Counter>()` asks "is this a `Counter`?" and gives you an `Option<&Counter>`.
+- **`PhantomData<T>`** is a field that takes no space and tells the compiler "this struct is about a
+  `T`". The handle needs it, because it knows its type but doesn't contain one. Rust doesn't allow a
+  `T` that no field uses.
+
+So the map forgets the type, and the handle remembers it:
+
+```rust
+pub struct Entity<T> {
+    id: EntityId,                          // a number
+    entity_type: PhantomData<fn() -> T>,   // no data, only the type
+}
+```
+
+`fn() -> T` says that the handle can lead to a `T` but doesn't own one. Plain `PhantomData<T>` works
+here too.
+
+## What to do
+
+A new file for entities, such as `entity.rs`, is a good place for the handle and the map.
+
+```rust
+impl App {
+    pub fn new<T: 'static>(
+        &mut self,
+        build: impl FnOnce(&mut App) -> T,
+    ) -> Entity<T>;
+}
+
+impl<T: 'static> Entity<T> {
+    pub fn read<'a>(&self, cx: &'a App) -> &'a T;
+}
+```
+
+- Give each entity an id that is never used twice, and keep the values in a map from id to
+  `Box<dyn Any>` in the app.
+- `build` may create other entities, which changes the map. Run it first, and insert its value
+  afterwards.
+- The lifetime `'a` says that the reference comes from the app, not from the handle.
+
+## How it's tested
+
+The tester creates three entities of two types with random values, and reads them back in a later
+`update`. Then it creates an entity that creates another one inside its `build` closure, and reads
+the inner one.

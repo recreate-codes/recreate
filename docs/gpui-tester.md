@@ -4,7 +4,7 @@ Source: `challenges/gpui/tester/`, `challenges/gpui/stages/*.mdx`, `justfile`.
 
 The learner builds a UI library whose core doesn't know its platform. Rust only.
 
-**In progress.** Modules 1 to 3 exist (18 stages). Planned after them: Tasks, Views and elements,
+**In progress.** Modules 1 to 3 exist (26 stages). Planned after them: Tasks, Views and elements,
 Scene, Renderer, Text, Input and actions, Desktop backend, One app everywhere.
 
 ## How it differs from `kv`
@@ -40,24 +40,35 @@ learner's crate prints. A failure ends with the `RECREATE_SEED` that repeats its
 ### The stand-in platform
 
 The starter code has an empty `Platform` trait and a `HeadlessPlatform` that implements it, so an
-app has a platform from stage 1. Stage 7 gives the trait methods, and stages 13 to 17 make
-`HeadlessPlatform` work. `App::with_platform` and `HeadlessPlatform` are the only names that apps
+app has a platform from stage 1. The first stage of module 2 gives the trait methods, and module 3
+makes `HeadlessPlatform` work. `App::with_platform` and `HeadlessPlatform` are the only names that apps
 in the checks use and GPUI doesn't have. Against the real crate, `new_app()` in `support.rs` uses
 `TestAppContext::single()` instead.
 
 ### Traits that grow
 
 Later stages add methods to `Platform` and `PlatformWindow`. The tester's platform implements
-only the methods up to stage N (cargo features `stage-1`..`stage-N`), and the stage pages ask for a
+only the methods up to stage N, and the stage pages ask for a
 default body on every added method. So earlier stages still compile when they are rerun, and a
 learner can work ahead.
+
+Every stage's slug is a cargo feature, which is on from that stage onwards. Checks and `fake.rs` use
+`#[cfg(feature = "open-a-window")]` and the like, so inserting a stage doesn't renumber them.
 
 ## Checking against the real crate
 
 Checks marked `real` in the stage table use only GPUI's own API. `just check-real-gpui` runs
-those 11 against a pinned commit of `zed-industries/gpui`. It sets `RECREATE_REAL_GPUI`, which
+those 17 against a pinned commit of `zed-industries/gpui`. It sets `RECREATE_REAL_GPUI`, which
 turns on the cargo feature `real-gpui`. One expectation is left out there: GPUI's test window
 answers false to `simulate_close` when there is no handler, while its real windows close.
+
+## Writing a stage
+
+- **One new idea per stage.** If a solution needs more than about 100 new lines, look for a split.
+- **No type appears first in a signature.** Before "What to do", the page shows a problem the learner can't
+  solve with what they have, then the type that solves it, with its fields. `Context` in stage 4 is the
+  example to follow.
+- Explain the less common Rust it takes, such as `PhantomData`, `dyn Any` or `Deref`, where it's first needed.
 
 ## Adding a stage
 

@@ -39,17 +39,25 @@ const (
 	modHeadless = "Headless platform"
 )
 
-// Each stage's check is checks/stages/<slug>.rs.
+// Each stage's check is checks/stages/<slug>.rs. The slug is also a cargo
+// feature, on from that stage onwards.
 var stages = []stage{
-	{"create-an-entity", "Create an entity", modCore, true},
+	{"start-an-app", "Start an app", modCore, true},
+	{"create-an-entity", "Store a value", modCore, true},
 	{"update-an-entity", "Update an entity", modCore, true},
+	{"context", "Give closures a Context", modCore, true},
 	{"entity-lifetimes", "Release entities nobody uses", modCore, true},
+	{"weak-handles", "Weak handles", modCore, true},
+	{"on-release", "Run code on release", modCore, true},
 	{"notify-and-observe", "Notify and observe", modCore, true},
 	{"events", "Typed events", modCore, true},
 	{"effect-queue", "Effects in order", modCore, true},
 
 	{"platform-trait", "The Platform trait", modPlatform, false},
+	{"pixels-and-sizes", "Pixels and sizes", modPlatform, true},
 	{"open-a-window", "Open a window", modPlatform, false},
+	{"update-a-window", "Update a window", modPlatform, false},
+	{"root-view", "Show a view", modPlatform, false},
 	{"listen-to-the-platform", "Listen to the platform", modPlatform, false},
 	{"draw-on-request", "Draw only on request", modPlatform, false},
 	{"re-entrant-callbacks", "Callbacks while the app is busy", modPlatform, false},
@@ -57,10 +65,21 @@ var stages = []stage{
 
 	{"headless-platform", "Make the stand-in work", modHeadless, true},
 	{"headless-windows", "Windows without a screen", modHeadless, true},
+	{"visual-test-context", "Look at a window from a test", modHeadless, true},
 	{"headless-resize", "Resize without a mouse", modHeadless, true},
 	{"headless-close", "Close without a button", modHeadless, true},
 	{"headless-frames", "Frames without a display", modHeadless, true},
 	{"same-app-two-platforms", "One app, two platforms", modHeadless, false},
+}
+
+// numberOf returns the number of the stage with this slug.
+func numberOf(slug string) int {
+	for i, s := range stages {
+		if s.Slug == slug {
+			return i + 1
+		}
+	}
+	panic("no stage called " + slug)
 }
 
 func stageNumber(name string, fallback int) int {

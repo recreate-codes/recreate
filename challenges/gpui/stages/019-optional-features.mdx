@@ -1,6 +1,6 @@
 ---
 title: Features a platform lacks
-order: 12
+order: 19
 module: Platform boundary
 difficulty: easy
 slug: optional-features
@@ -37,7 +37,8 @@ impl App {
 }
 ```
 
-`text` returns an `Option` because a clipboard can also hold an image.
+Why isn't it just a `String`? A clipboard can also hold an image or a file. `ClipboardItem` leaves room for those
+without changing the trait, and it's why `text` returns an `Option`.
 
 <Callout>A silent default isn't always right. Losing a copy is harmless, but `open_window` returns an error, because an app that thinks it has a window is worse off than one that knows it doesn't.</Callout>
 

@@ -1,6 +1,6 @@
 ---
 title: Listen to the platform
-order: 9
+order: 16
 module: Platform boundary
 difficulty: medium
 slug: listen-to-the-platform
@@ -46,12 +46,17 @@ impl Window {
 }
 ```
 
-- Hold the app **weakly** in these callbacks. The app owns the window, and the window owns the
-  callbacks.
+- The callbacks need the app, and get no arguments that lead to it. So they capture the `Rc` from stage 11, and
+  the window's id. Hold the app **weakly**: the app owns the window, and the window owns the callbacks.
+- To create such a callback, `open_window` needs that `Rc`, and it only has `&mut App`. Let the app know its own
+  cell as a `Weak`. `Rc::new_cyclic` is made for this.
 - Update the `Window`'s own size and scale factor before you call observers.
 - A window with no `on_window_should_close` handler may close.
 - When the platform reports that a window is gone, remove it from the app. That drops the root
   view, unless someone else holds a handle to it.
+
+`observe_window_bounds` is like `observe`, for a window instead of an entity. "Bounds" are where a window is and how big.
+Here that's only its size and its scale factor. Keep these observers in the `Window` itself.
 
 ## How it's tested
 

@@ -1,0 +1,67 @@
+---
+title: Show a view
+order: 15
+module: Platform boundary
+difficulty: medium
+slug: root-view
+---
+
+The window keeps its root view, but never asks it for anything. Now it asks: what do you look like?
+
+An entity that can answer is a **view**, and the question is a trait:
+
+```rust
+impl Render for Counter {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        Empty
+    }
+}
+```
+
+`render` returns a description: "a column with this text and that button". The library decides later
+how to draw it. A piece of such a description is an **element**, and `IntoElement` marks what can be used
+as one. Your library has no elements yet, since those are a module of their own. So for now, `IntoElement` is
+an empty trait, and `Empty` is the only thing that implements it.
+
+What you build here is the way there: at the right moment, the window calls `render` on its root view.
+
+## Calling a method on a type you forgot
+
+The window stored its root view as `Box<dyn Any>`. To call `render`, you need the type back, and here nobody
+has a `WindowHandle<V>` to tell you. The last place that knows `V` is `open_window`.
+
+So save two things there: the handle, and a function that knows what to do with it. This is a third way to
+forget a type, next to `dyn Trait` and `Any`:
+
+```rust
+struct RootView {
+    entity: Box<dyn Any>,                         // an Entity<V>
+    render: fn(&dyn Any, &mut Window, &mut App),  // downcasts to Entity<V>, then renders it
+}
+```
+
+A closure written in a function that is generic over `V` can be that `render`, because it captures nothing.
+(`Render` can't be a `dyn` trait itself: its method returns an `impl IntoElement`.)
+
+## What to do
+
+```rust
+pub trait IntoElement: 'static {}
+pub struct Empty;                     // an element that shows nothing
+pub trait Render: 'static + Sized {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement;
+}
+```
+
+- Change the bound `V: 'static` to `V: Render`, on `App::open_window` and on `WindowHandle`'s methods. From
+  here on, a window's root is always something it can show.
+- Render the root view once before `open_window` returns, so a window never appears empty.
+- To render, update the entity like any other: the view gets itself, the window and a `Context`. Ignore what
+  it returns.
+
+## How it's tested
+
+1. The tester opens a window with a view that logs its renders. By the time `open_window` returns, there
+   must be exactly one, after `build_root` ran.
+2. `window.update` must still reach the view after that.
+3. A second view reads another entity and its window's size while it renders.

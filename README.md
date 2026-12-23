@@ -185,5 +185,5 @@ just recreate test      # `just recreate` is your local build of the CLI
   replication. The tester passes against real Redis 8, and the Go solution passes every
   stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
 - `gpui`: a platform-independent UI library in Rust. In progress: the first 3 of 11
-  modules, 18 stages. The learner writes a library, so the tester compiles its own Rust
+  modules, 26 stages. The learner writes a library, so the tester compiles its own Rust
   checks against it. See `docs/gpui-tester.md`.

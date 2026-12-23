@@ -1,0 +1,67 @@
+---
+title: Run code on release
+order: 7
+module: App core
+difficulty: medium
+slug: on-release
+---
+
+Some entities have to clean up when they go: save a draft, close a file, log that they're gone.
+`Drop` can't always do that, because it has no access to the app. The app can, since it's the one that
+removes the value. So let entities register a closure with it:
+
+```rust
+cx.on_release(|document, cx| save(&document.name, cx)).detach();
+```
+
+The closure gets the value one last time, and the app.
+
+## What a Subscription is
+
+This is the first closure your app *keeps*. That raises a question you'll have for every callback from
+here on: how do you take it back?
+
+GPUI's answer is a `Subscription`. Registering a closure returns one, and it stands for the
+registration:
+
+- **Drop it**, and the closure is unregistered. If you keep it in a field of your struct, the closure
+  goes when your struct goes, and you can't forget to clean up.
+- **Call `detach()`**, and the closure stays for as long as the entity exists. You have nothing to keep.
+
+```rust
+pub struct Subscription {
+    cancel: Option<Box<dyn FnOnce()>>,   // what to do when it's dropped
+}
+```
+
+## What to do
+
+```rust
+impl<T: 'static> Context<'_, T> {
+    pub fn on_release(&self, f: impl FnOnce(&mut T, &mut App) + 'static) -> Subscription;
+}
+
+pub struct Subscription { /* .. */ }
+impl Subscription {
+    pub fn detach(self);
+}
+impl Drop for Subscription { /* unregisters the closure, unless detached */ }
+```
+
+- Keep the closures in the app, in a map from entity id to a list. The map holds closures for all entity
+  types, so store a `Box<dyn FnOnce(&mut dyn Any, &mut App)>`. It downcasts the value, then calls `f`.
+- `on_release` gets `&self`, and a `Subscription` is dropped without access to the app. Both have to
+  change the map, so put it in an `Rc<RefCell<..>>`.
+- When you release an entity, take the value and its closures out of the app first. Then call the
+  closures, then drop the value.
+
+<Callout>The next stages need the same thing twice more: closures grouped by entity, each with a Subscription. It's worth making this a type of its own.</Callout>
+
+## How it's tested
+
+The tester's documents log when `on_release` runs and when the value is really dropped.
+
+1. A document is renamed, then released. The closure sees the new name, and it runs before the drop.
+2. With the `Subscription` in a variable, the closure runs as well.
+3. If the `Subscription` is dropped first, the document is dropped without calling the closure.
+4. A folder holds the only handle to a document. Dropping the folder runs the document's closure.

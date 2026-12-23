@@ -17,6 +17,7 @@ impl Counter {
     }
 }
 
+#[cfg(feature = "root-view")]
 impl Render for Counter {
     fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
         self.renders.add(format!("render {}", self.value));

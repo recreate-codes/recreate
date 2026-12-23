@@ -33,10 +33,9 @@ pub fn run() -> Check {
         expect("to's balance", to.read(cx).balance, start + amount)
     })?;
 
-    step("ask a context for its own entity with cx.entity()");
-    let same = app.update(|cx| from.update(cx, |_, cx| cx.entity()));
-    expect("cx.entity() == from", same == from, true)?;
-    expect("cx.entity() == to", same == to, false)?;
+    step("compare handles: a clone of `from`, and `to`");
+    expect("from.clone() == from", from.clone() == from, true)?;
+    expect("to == from", to == from, false)?;
 
     step("update an entity inside its own update");
     let inner = from.clone();

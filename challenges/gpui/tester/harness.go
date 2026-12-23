@@ -138,7 +138,7 @@ func (c *checks) writeCrate(numbers []int) error {
 	}
 	// The tester's platform implements the traits as they are at this stage.
 	for n := 1; n <= last; n++ {
-		features = append(features, fmt.Sprintf("stage-%d", n))
+		features = append(features, stages[n-1].Slug)
 	}
 	var manifest strings.Builder
 	fmt.Fprintf(&manifest, "[package]\nname = \"gpui-checks\"\nversion = \"0.0.0\"\nedition = \"2024\"\n\n")
@@ -152,10 +152,10 @@ func (c *checks) writeCrate(numbers []int) error {
 
 	var program strings.Builder
 	program.WriteString("#![allow(dead_code, unused_imports, deprecated, unexpected_cfgs)]\n\nmod support;\n")
-	if c.realRev == "" && last >= 7 {
+	if c.realRev == "" && last >= numberOf("platform-trait") {
 		program.WriteString("mod fake;\n")
 	}
-	if last >= 8 {
+	if last >= numberOf("open-a-window") {
 		program.WriteString("mod views;\n")
 	}
 	program.WriteString("mod stages {\n")

@@ -1,6 +1,6 @@
 ---
 title: Callbacks while the app is busy
-order: 11
+order: 18
 module: Platform boundary
 difficulty: hard
 slug: re-entrant-callbacks
@@ -16,6 +16,9 @@ and so is the view. The callback tries to borrow the app a second time, and the 
 You can't tell platforms not to do this. So the core has to accept a callback at any moment. If
 the app is free, handle it now. If it's busy, put it in an **inbox**, and handle it right after the
 current update.
+
+The inbox is a queue of closures, like the one behind `cx.defer`. The difference is who can reach it. `cx.defer` needs
+the app, and here the app is exactly what you can't have.
 
 ## What to do
 

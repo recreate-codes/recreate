@@ -1,0 +1,58 @@
+---
+title: Update an entity
+order: 3
+module: App core
+difficulty: medium
+slug: update-an-entity
+---
+
+Reading is easy to allow: many readers can share the app. Changing an entity is harder. Look at a
+transfer between two accounts:
+
+```rust
+from.update(cx, |from, cx| {
+    from.balance -= 10;
+    to.update(cx, |to, _| to.balance += 10);
+});
+```
+
+The closure gets two things: `from`, the account itself as `&mut Account`, and `cx`, the app as
+`&mut App`. But the account is *inside* the app. Rust won't lend out both, and it's right: through `cx`
+you could reach the same account a second time.
+
+The trick is a **lease**. Take the value out of the map, lend it to the closure together with the
+rest of the app, and put it back at the end. While it's out, its slot is empty. Then the value really
+isn't in the app, and Rust is happy.
+
+## What to do
+
+```rust
+impl<T: 'static> Entity<T> {
+    pub fn update<R>(
+        &self,
+        cx: &mut App,
+        f: impl FnOnce(&mut T, &mut App) -> R,
+    ) -> R;
+}
+
+impl<T> Clone for Entity<T> { /* .. */ }
+impl<T> PartialEq for Entity<T> { /* .. */ }
+```
+
+- An empty slot isn't the same as a missing one. Make the map's values `Option<Box<dyn Any>>`, and let
+  `None` mean "out on a lease".
+- To get a `Box<T>` back out of a `Box<dyn Any>`, use `downcast` instead of `downcast_ref`.
+- If someone reads or updates an entity that is out on a lease, panic with a message that contains
+  `already being updated`. It's a bug in the app, and a clear message finds it fast.
+- A clone of a handle means the same entity, and two handles are equal when they mean the same one.
+  Write both traits by hand: `derive` would demand that `T` is `Clone` too, and it never needs to be.
+
+<Callout>This is the same check `RefCell` does, but your message can name the type (`std::any::type_name::<T>()`) instead of saying "already borrowed".</Callout>
+
+## How it's tested
+
+Two accounts start with the same random balance. The tester moves money between them by updating
+the second account inside the first one's `update`, and checks both balances and the value the
+closure returned. It compares a clone of a handle with the original, and with the other account's.
+
+Then it updates an account inside its own update, and expects your panic.

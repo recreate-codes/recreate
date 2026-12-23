@@ -1,13 +1,13 @@
 ---
 title: The Platform trait
-order: 7
+order: 11
 module: Platform boundary
 difficulty: medium
 slug: platform-trait
 ---
 
 Your app has had a platform since stage 1, and hasn't asked it for anything. From here on it has to:
-to start, to open windows, to hear about the mouse. The usual way to get this wrong is to call the
+to start, to open windows, to hear about the mouse. (There's no real platform yet. The tester brings one of its own.) The usual way to get this wrong is to call the
 system from wherever it's convenient, and to look for those places again when you port the app.
 
 Instead, write down everything the core needs in the `Platform` trait. The core only ever sees
@@ -18,6 +18,14 @@ Application::with_platform(platform).run(|cx: &mut App| {
     // The system is ready. Create entities and open windows.
 });
 ```
+
+## App and Application
+
+Until now, the test held the `App` and called `update` whenever it liked. A real app doesn't work that way. The
+system is in charge: it waits for a click or a key, and calls *you*. That's its **event loop**.
+
+So there are two types. An **`Application`** is an app that hasn't started. All it can do is `run`, which hands
+control to the platform. The platform calls back when it's ready, and only then does your closure get an `App`.
 
 ## What to do
 
@@ -43,11 +51,15 @@ impl App {
 
 The traits must look exactly like this, because the tester implements them.
 
-**Who owns the app now?** On a desktop, `run` blocks until the app quits. A browser is different:
+## Who owns the app now?
+
+On a desktop, `run` blocks until the app quits. A browser is different:
 the page owns the event loop, so `run` returns at once and `on_ready` is called later. Your core
 must work with both, so nothing may live only on the stack of `Application::run`.
 
-Put the app in something like `Rc<RefCell<App>>`. Give the `on_quit` callback a strong reference:
+Several callbacks will need the app, each at its own time: `on_ready` now, `on_quit` at the end, a resize in between.
+Shared, and changed by whoever has its turn: that's an `Rc<RefCell<App>>`. Each callback holds a clone of the `Rc`, and
+borrows the app while it runs. Give the `on_quit` callback a strong reference:
 the platform keeps the app alive until it calls that callback. In the callback, drop the app's
 windows, observers and subscriptions, and with them the entities they hold.
 

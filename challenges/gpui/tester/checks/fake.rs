@@ -17,13 +17,13 @@ pub struct FakePlatform {
     /// Calls on_ready inside `run`, like a desktop. Otherwise the check calls
     /// it after `run` has returned, like a browser.
     pub starts_at_once: bool,
-    #[cfg(feature = "stage-8")]
+    #[cfg(feature = "open-a-window")]
     pub windows: RefCell<Vec<FakeWindow>>,
-    #[cfg(feature = "stage-8")]
+    #[cfg(feature = "open-a-window")]
     pub refuses_windows: Cell<bool>,
     /// Calls on_quit inside `quit`, while the app is busy.
     pub quits_at_once: Cell<bool>,
-    #[cfg(feature = "stage-12")]
+    #[cfg(feature = "optional-features")]
     pub clipboard: RefCell<Option<ClipboardItem>>,
 }
 
@@ -55,7 +55,7 @@ impl FakePlatform {
         Ok(())
     }
 
-    #[cfg(feature = "stage-8")]
+    #[cfg(feature = "open-a-window")]
     pub fn window(&self, index: usize) -> std::result::Result<FakeWindow, String> {
         let window = self.windows.borrow().get(index).cloned();
         window.ok_or("Platform::open_window was never called".into())
@@ -86,7 +86,7 @@ impl Platform for FakePlatform {
         self.on_quit.replace(Some(callback));
     }
 
-    #[cfg(feature = "stage-8")]
+    #[cfg(feature = "open-a-window")]
     fn open_window(
         &self,
         _: AnyWindowHandle,
@@ -106,22 +106,22 @@ impl Platform for FakePlatform {
         Ok(Box::new(CoreWindow(window)))
     }
 
-    #[cfg(feature = "stage-12")]
+    #[cfg(feature = "optional-features")]
     fn read_clipboard(&self) -> Option<ClipboardItem> {
         self.clipboard.borrow().clone()
     }
 
-    #[cfg(feature = "stage-12")]
+    #[cfg(feature = "optional-features")]
     fn write_clipboard(&self, item: ClipboardItem) {
         self.clipboard.replace(Some(item));
     }
 }
 
 /// The least a platform can be: only the methods without a default.
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 pub struct BarePlatform;
 
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 impl Platform for BarePlatform {
     fn run(&self, on_ready: Box<dyn FnOnce()>) {
         on_ready();
@@ -130,7 +130,7 @@ impl Platform for BarePlatform {
     fn on_quit(&self, _: Box<dyn FnOnce()>) {}
 }
 
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 #[derive(Default)]
 pub struct State {
     pub title: String,
@@ -145,11 +145,11 @@ pub struct State {
 }
 
 /// The tester's end of a window.
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 #[derive(Clone, Default)]
 pub struct FakeWindow(pub Rc<RefCell<State>>);
 
-#[cfg(feature = "stage-9")]
+#[cfg(feature = "listen-to-the-platform")]
 impl FakeWindow {
     /// The user drags the window's edge, or moves it to another display.
     pub fn set_size(&self, size: Size<Pixels>, scale_factor: f32) -> Check {
@@ -184,7 +184,7 @@ impl FakeWindow {
     }
 }
 
-#[cfg(feature = "stage-10")]
+#[cfg(feature = "draw-on-request")]
 impl FakeWindow {
     /// The display is about to refresh. Calls on_request_frame whether or not
     /// a frame was scheduled, as some systems do.
@@ -207,17 +207,17 @@ impl FakeWindow {
 }
 
 /// The core's end of a window.
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 struct CoreWindow(FakeWindow);
 
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 impl Drop for CoreWindow {
     fn drop(&mut self) {
         self.0.0.borrow_mut().closed = true;
     }
 }
 
-#[cfg(feature = "stage-8")]
+#[cfg(feature = "open-a-window")]
 impl PlatformWindow for CoreWindow {
     fn content_size(&self) -> Size<Pixels> {
         self.0.0.borrow().size
@@ -231,33 +231,33 @@ impl PlatformWindow for CoreWindow {
         self.0.0.borrow_mut().title = title.into();
     }
 
-    #[cfg(feature = "stage-9")]
+    #[cfg(feature = "listen-to-the-platform")]
     fn on_resize(&self, callback: Box<dyn FnMut(Size<Pixels>, f32)>) {
         self.0.0.borrow_mut().on_resize = Some(callback);
     }
 
-    #[cfg(feature = "stage-9")]
+    #[cfg(feature = "listen-to-the-platform")]
     fn on_should_close(&self, callback: Box<dyn FnMut() -> bool>) {
         self.0.0.borrow_mut().on_should_close = Some(callback);
     }
 
-    #[cfg(feature = "stage-9")]
+    #[cfg(feature = "listen-to-the-platform")]
     fn on_close(&self, callback: Box<dyn FnOnce()>) {
         self.0.0.borrow_mut().on_close = Some(callback);
     }
 
-    #[cfg(feature = "stage-10")]
+    #[cfg(feature = "draw-on-request")]
     fn on_request_frame(&self, callback: Box<dyn FnMut()>) {
         self.0.0.borrow_mut().on_request_frame = Some(callback);
     }
 
-    #[cfg(feature = "stage-10")]
+    #[cfg(feature = "draw-on-request")]
     fn schedule_frame(&self) {
         self.0.0.borrow_mut().frame_scheduled = true;
     }
 
     /// Reports the new size before returning, as Windows and macOS do.
-    #[cfg(feature = "stage-11")]
+    #[cfg(feature = "re-entrant-callbacks")]
     fn resize(&mut self, size: Size<Pixels>) {
         let scale_factor = self.0.0.borrow().scale_factor;
         self.0.set_size(size, scale_factor).ok();

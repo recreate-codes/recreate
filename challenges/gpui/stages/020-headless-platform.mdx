@@ -1,6 +1,6 @@
 ---
 title: Make the stand-in work
-order: 13
+order: 20
 module: Headless platform
 difficulty: easy
 slug: headless-platform
@@ -15,9 +15,18 @@ steal focus and depend on the machine. On a platform you control, a test plays t
 display itself, and gets the same result every time. GPUI's own tests run this way, and so will
 every module after this one.
 
+## What a TestAppContext is
+
+`Application::run` gives you the app inside a closure, once. A test wants something else: do this, look, do that, look
+again. For that it needs to *hold* a running app.
+
+A `TestAppContext` is that: an app that has started on its own `HeadlessPlatform`, and that you can come back to. Inside,
+it's the `Rc<RefCell<App>>` from stage 11. It goes through the same start as `Application::run`, so callbacks from the
+platform reach it. An app from `App::with_platform` can't do that.
+
 ## What to do
 
-Finish `impl Platform for HeadlessPlatform`, and add a way for tests to hold an app:
+Finish `impl Platform for HeadlessPlatform`, and add the context:
 
 ```rust
 /// An app on a headless platform of its own.
@@ -34,8 +43,7 @@ impl TestAppContext {
 - `run` has no events to wait for. It calls `on_ready` and returns, as before.
 - `quit` calls what was registered with `on_quit`. There is no system to do it later.
 - Keep the clipboard in a field of the platform. The computer's real one would leak between tests.
-- `TestAppContext` holds the app and the platform, so a test can reach both from outside. A clone
-  is another handle to the same app.
+- A clone of a `TestAppContext` is another handle to the same app.
 
 Keep this in `headless.rs`, and let it use the core only through the traits and what `Application`
 uses. If you need something private from the core, the boundary may be in the wrong place.
