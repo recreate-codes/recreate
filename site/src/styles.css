@@ -116,13 +116,23 @@ ol.stages li::before { content: counter(s) "."; color: var(--muted); display: in
 .system h3 small { display: block; font-weight: 500; color: var(--muted); }
 .system h3 small { font-size: 18px; }
 .builds { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; }
-.build { display: flex; flex-direction: column; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; }
+.build { display: flex; flex-direction: column; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+         color: var(--fg); text-decoration: none; transition: border-color .15s; }
+.build:hover { border-color: var(--button); color: var(--fg); }
 .build .system h3 { font-size: 24px; }
 .build .system h3 small { font-family: var(--sans); font-size: 14px; line-height: 1.5; letter-spacing: 0; }
 .build-about { flex: 1; margin: 0 0 20px; font-size: 15px; color: var(--soft); }
-.build-bar { display: flex; gap: 3px; height: 4px; }
-.build-bar span { flex: 1 1 0; min-width: 3px; border-radius: 2px; background: var(--accent); }
-.build-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-size: 14px; color: var(--muted); }
+/* The segments are taller than they look, so they are easy to hover. */
+.build-bar { display: flex; margin: -10px 0; }
+.build-bar span { position: relative; flex: 1 1 0; min-width: 6px; padding: 10px 3px 10px 0; }
+.build-bar span:last-child { padding-right: 0; }
+.build-bar span::before { content: ""; display: block; height: 4px; border-radius: 2px; background: var(--accent); transition: opacity .15s; }
+.build-bar:hover span:not(:hover)::before { opacity: 0.35; }
+.build-bar span::after { content: attr(data-tip); position: absolute; bottom: 24px; left: 0; z-index: 1; padding: 5px 10px; border: 1px solid var(--line-2); border-radius: 8px;
+                         background: var(--hover); color: var(--fg); font-size: 13px; line-height: 1.4; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .1s; }
+.build-bar span.tip-end::after { left: auto; right: 0; }
+.build-bar span:hover::after { opacity: 1; }
+.build-foot { margin: 16px 0 0; font-size: 14px; color: var(--muted); }
 .next-title { margin: 40px 0 16px; font-size: 20px; }
 .next { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 12px; }
 .next-card { padding: 18px; border: 1px solid var(--line); border-radius: 14px; }

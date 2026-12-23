@@ -90,7 +90,7 @@ const floats = [
       <p class="section-link"><a href="/catalog">Browse the full catalog →</a></p>
       <div class="builds">
         {live.map((c) => (
-          <article class="build">
+          <a class="build" href={`/${c.id}`}>
             <div class="system">
               {c.data.icon && <span class="icon-box"><Logo name={c.data.icon} size={28} /></span>}
               <h3>{c.data.system ? `Build ${c.data.system}` : c.data.title}{c.data.kind && <small>{c.data.kind}</small>}</h3>
@@ -98,13 +98,12 @@ const floats = [
             <p class="build-about">{c.data.summary}</p>
             {/* One segment per module, as wide as its share of the stages. */}
             <div class="build-bar" aria-hidden="true">
-              {c.modules.map((m) => <span style={`flex-grow:${m.stages.length}`} title={`${m.name}: ${m.stages.length} stages`}></span>)}
+              {c.modules.map((m, i) => (
+                <span class:list={{ "tip-end": m.stages[m.stages.length >> 1].data.order > c.stages.length / 2 }} style={`flex-grow:${m.stages.length}`} data-tip={`${m.name} · ${m.stages.length} ${m.stages.length === 1 ? "stage" : "stages"}`}></span>
+              ))}
             </div>
-            <div class="build-foot">
-              <span>{c.stages.length} stages · {cap(c.data.difficulty)} · {c.data.languages.map(cap).join(", ")}</span>
-              <a class="btn btn-blue btn-sm" href={`/${c.id}`} aria-label={`Start building ${c.data.system ?? c.data.title}`}>Start building</a>
-            </div>
-          </article>
+            <p class="build-foot">{c.stages.length} stages · {cap(c.data.difficulty)} · {c.data.languages.map(cap).join(", ")}</p>
+          </a>
         ))}
       </div>
       <h3 class="next-title">Coming next</h3>
