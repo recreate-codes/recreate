@@ -12,9 +12,10 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
+      - uses: extractions/setup-just@v4
       - run: go vet ./...
       - run: go test ./cli/
-      - run: ./scripts/package.sh
+      - run: just package
       # Pro content (reference solutions, editorials) is in the private
       # recreate-pro repo. Set repo variable PRO_REPO (owner/recreate-pro)
       # and secret PRO_DEPLOY_KEY (a read-only deploy key on that repo).
@@ -26,7 +27,7 @@ jobs:
           path: recreate-pro
       # Runs every reference solution through every stage with the real CLI and Docker.
       - if: ${{ vars.PRO_REPO != '' && github.event.pull_request.head.repo.fork != true }}
-        run: ./scripts/e2e.sh
+        run: just e2e
         env:
           RECREATE_PRO_DIR: ${{ github.workspace }}/recreate-pro
   api:

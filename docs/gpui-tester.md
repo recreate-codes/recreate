@@ -1,6 +1,6 @@
 # The GPUI (`gpui`) challenge and its tester
 
-Source: `challenges/gpui/tester/`, `challenges/gpui/stages/*.mdx`, `scripts/check-real-gpui.sh`.
+Source: `challenges/gpui/tester/`, `challenges/gpui/stages/*.mdx`, `justfile`.
 
 The learner builds a UI library whose core doesn't know its platform. Rust only.
 
@@ -46,7 +46,7 @@ learner can work ahead.
 
 ## Checking against the real crate
 
-Checks marked `real` in the stage table use only GPUI's own API. `scripts/check-real-gpui.sh` runs
+Checks marked `real` in the stage table use only GPUI's own API. `just check-real-gpui` runs
 those 11 against a pinned commit of `zed-industries/gpui`. It sets `RECREATE_REAL_GPUI`, which
 turns on the cargo feature `real-gpui`. One expectation is left out there: GPUI's test window
 answers false to `simulate_close` when there is no handler, while its real windows close.
