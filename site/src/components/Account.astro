@@ -36,7 +36,7 @@ import { signInHref } from "../data/site";
     if (user.plan === "pro") {
       const badge = Object.assign(document.createElement("span"), { className: "pro-badge", textContent: "PRO" });
       root.querySelector("[data-name]")!.append(" ", badge);
-      av.classList.add("avatar-pro");
+      root.querySelector("[data-avatar]")!.classList.add("avatar-pro");
     } else {
       root.querySelector<HTMLElement>("[data-go-pro]")!.hidden = false;
     }
