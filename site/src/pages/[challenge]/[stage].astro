@@ -29,8 +29,10 @@ const { Content } = await render(entry);
       <div class="crumb">
         <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{system ?? title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
       </div>
-      <h1>{entry.data.title}</h1>
-      <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{cap(entry.data.difficulty)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
+      <div class="stage-head">
+        <h1>{entry.data.title}</h1>{" "}
+        <span class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{cap(entry.data.difficulty)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></span>
+      </div>
       <div class="tabs" role="tablist" aria-label="Stage">
         <button type="button" role="tab" id="tab-instructions" aria-controls="panel-instructions" aria-selected="true" data-tab="instructions">Instructions</button>
         <button type="button" role="tab" id="tab-editorial" aria-controls="panel-editorial" aria-selected="false" tabindex="-1" data-tab="editorial">Editorial <span class="pro-badge">PRO</span></button>
@@ -88,6 +90,14 @@ const { Content } = await render(entry);
       frame.allowFullscreen = true;
       box.append(frame);
     }
+    // The tabs stay in view while scrolling, so a tab opened from further down
+    // starts at its top.
+    function toPanelTop(name: string) {
+      const bar = document.querySelector(".tabs")!;
+      const gap = parseFloat(getComputedStyle(bar).marginBottom);
+      const hidden = bar.getBoundingClientRect().bottom + gap - panel(name).getBoundingClientRect().top;
+      if (hidden > 1) scrollBy({ top: -hidden, behavior: "instant" });
+    }
     function fromHash() {
       const name = location.hash.slice(1);
       openTab(name === "editorial" || name === "video" ? name : "instructions");
@@ -97,6 +107,7 @@ const { Content } = await render(entry);
         const name = t.dataset.tab!;
         history.replaceState(null, "", name === "instructions" ? location.pathname + location.search : `#${name}`);
         openTab(name);
+        toPanelTop(name);
       });
       t.addEventListener("keydown", (e) => {
         const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];

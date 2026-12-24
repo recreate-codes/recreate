@@ -227,7 +227,9 @@ a.project-card:hover { border-color: var(--button); color: var(--fg); transform:
 .stage-rows a:hover { background: var(--hover); color: var(--fg); }
 .stage-num { font-family: var(--mono); font-size: 13px; color: var(--muted); width: 2ch; }
 .stage-title { flex: 1; font-weight: 500; }
-.stage-meta { margin: -4px 0 20px; }
+.stage-head { margin: 24px 0 20px; }
+.stage-head h1 { display: inline; }
+.stage-meta { display: inline-block; vertical-align: 7px; margin-left: 6px; white-space: nowrap; }
 [hidden] { display: none !important; }
 code, pre { font-variant-ligatures: none; }
 .top-app { grid-template-columns: 1fr auto; }
@@ -418,7 +420,11 @@ button.btn-ghost { background: none; border: 1px solid var(--line-2); }
   .is-collapsed .side-collapse svg { transform: rotate(180deg); }
 }
 
-.tabs { display: flex; gap: 24px; margin: 24px 0 28px; border-bottom: 1px solid var(--line); }
+/* 73px is the height of the header. */
+.tabs { position: sticky; top: 73px; z-index: 5; background: var(--bg); display: flex; gap: 24px; margin: 24px 0 28px; border-bottom: 1px solid var(--line); }
+.stage-main :is(h2, h3) { scroll-margin-top: 140px; }
+/* Text would show faintly through the header, above the solid tabs. */
+body:has(.tabs) .top { background: var(--bg); }
 .tabs button { padding: 10px 0; margin-bottom: -1px; font: inherit; font-size: 15px; font-weight: 500; white-space: nowrap; color: var(--muted);
                background: none; border: 0; border-bottom: 2px solid transparent; cursor: pointer; }
 .tabs button:hover { color: var(--fg); }

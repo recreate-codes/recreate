@@ -30,7 +30,7 @@ stage, a list of all the stages, and tabs for the Pro editorial and video soluti
 ## Experience
 
 - Breadcrumb: "Catalog / <system> / <module> / Stage N of M".
-- Title, difficulty chip, and status chips (signed in only): **✓ Completed**, or **Your current stage**.
+- Title, with the difficulty chip and status chips on the same line (status chips signed in only): **✓ Completed**, or **Your current stage**.
 - Stage content, written in a set order: what the feature is → the protocol, with exact bytes in
   code blocks → "What to do" → "How it's tested". Callout boxes hold tips. `<Hint title="...">` boxes hold
   help that is closed until the learner opens it.
@@ -39,7 +39,7 @@ stage, a list of all the stages, and tabs for the Pro editorial and video soluti
   blue ring, and the top shows "N of M passed in <language>". On narrow screens the list folds behind an
   **All stages** button. On wide ones, **Collapse** at the bottom of the list shrinks it to the stage numbers, and
   the browser remembers it.
-- Three tabs under the title: **Instructions**, **Editorial** and **Video solution** (the last two with a PRO
+- Three tabs under the title, which stay in view under the header while scrolling: **Instructions**, **Editorial** and **Video solution** (the last two with a PRO
   badge). The open tab is in the address (`#editorial`, `#video`). Editorial and Video each show:
   - **Pro**: the written walkthrough with highlighted code, or the video player.
   - **Free, signed in**: a lock box (with the optional one-line teaser on Editorial) and **Unlock with Pro** → pricing.
