@@ -55,7 +55,7 @@ this stage, folded.
 | SOL-6 | Responses with paid content aren't cached by browsers or proxies | |
 | SOL-7 | A typo in an editorial's challenge or stage name fails publishing | |
 | SOL-8 | Unknown challenge or stage requests get "No such stage." | |
-| SOL-9 | If the solution has code per stage, Pro learners see what the stage changed and all the code after it | Each stage's code passes that stage and every one before it (`just e2e`) |
+| SOL-9 | If the solution has code per stage, Pro learners see what the stage changed and all the code after it | Each stage's code passes that stage and every one before it |
 
 ## Edge cases
 

@@ -76,5 +76,5 @@ answers false to `simulate_close` when there is no handler, while its real windo
 2. Add the page `challenges/gpui/stages/NNN-<slug>.mdx`, with every new public name and signature.
 3. In `recreate-pro/solutions/gpui/rust`, copy `app/` to `stages/NNN-<slug>` of the stage it solves
    now, then extend `app/` for the new stage. Write `editorials/gpui/<slug>.md`. A fix to an old
-   stage has to go into every later copy as well; `just e2e gpui` tests each stage with its own code.
+   stage has to go into every later copy as well.
 4. Break the solution on purpose and check that the new stage, and not a later one, catches it.

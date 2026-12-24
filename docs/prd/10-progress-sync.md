@@ -55,7 +55,7 @@ when it ran, and the CLI version.
 
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
-| SYNC-1 | Every `recreate test` in a connected terminal sends one run, unless syncing is turned off with an environment variable (used by CI and the end-to-end checks) | |
+| SYNC-1 | Every `recreate test` in a connected terminal sends one run, unless syncing is turned off with an environment variable | |
 | SYNC-2 | Runs that can't be sent (offline, server error, rate limit) wait in the project and go, oldest first, with the next run | |
 | SYNC-3 | Runs the server permanently rejects (for example an unknown challenge) are dropped, not retried forever | |
 | SYNC-4 | At most 50 waiting runs are kept (the newest) | |

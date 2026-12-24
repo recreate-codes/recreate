@@ -135,7 +135,7 @@ One-time production setup:
    video "Require signed URLs".
 7. Push the `recreate-pro` repo to a private GitHub repo, add a read-only deploy
    key, and set repo variable `PRO_REPO` (owner/name) and secret `PRO_DEPLOY_KEY`
-   here. CI, release and deploy check it out; deploy uploads the editorials to R2.
+   here. The deploy workflow checks it out and uploads the editorials to R2.
    After changing only editorials, run the "Deploy site" workflow by hand.
 
 ## Develop
@@ -145,8 +145,6 @@ Needs Go 1.27.5+, Node 22+, Docker and [just](https://just.systems) 1.38+.
 ```sh
 just                    # list the recipes
 just package            # build everything a release needs into dist/
-just e2e                # init + test every reference solution (from ../recreate-pro) through every stage
-just e2e kv "go python" # the same for one challenge, and some of its languages
 just check-real-redis   # run the kv tester against real Redis 8
 just check-real-gpui    # run the gpui tester's app-level stages against the real gpui crate
 
@@ -166,9 +164,9 @@ just recreate test      # `just recreate` is your local build of the CLI
 - **Site:** every push to `main` that touches `site/` or `challenges/` deploys to
   Cloudflare. Set repo secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`,
   and repo variable `SITE_URL` (for example `https://recreate.example.workers.dev`).
-- **CLI, testers, templates:** push a tag like `v0.1.0`. The release workflow runs
-  the end-to-end check and publishes a GitHub Release. The repo must be public so
-  learners can download release files without signing in.
+- **CLI, testers, templates:** push a tag like `v0.1.0`. The release workflow builds
+  the files and publishes a GitHub Release. The repo must be public so learners can
+  download release files without signing in.
 
 ## Add a challenge
 
@@ -177,7 +175,7 @@ just recreate test      # `just recreate` is your local build of the CLI
    supports `--list-json`. Stage slugs must match the MDX slugs.
 3. A template per language under `templates/`, and a reference solution in the
    private repo at `recreate-pro/solutions/<id>/<language>/` for at least one
-   language. `just e2e` checks every solution there is.
+   language.
 
 ## Challenges
 

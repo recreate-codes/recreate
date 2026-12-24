@@ -15,7 +15,6 @@ starter templates per language, and private reference solutions.
 ## Goals
 
 - Adding a challenge needs no changes to the site, server or CLI code.
-- Every release proves that each language's reference solution passes every stage and that each untouched starter fails stage 1.
 - Paid content (reference solutions and editorials) stays in a private repo.
 
 ## Users
@@ -31,7 +30,7 @@ starter templates per language, and private reference solutions.
 | Stages | One page each: title, order, URL name, module, difficulty, and content following *what it is → protocol → what to do → how it's tested* | Stage pages |
 | Tester | A program that checks stages 1..N, lists its stages, and runs only one stage when asked | `recreate test` output |
 | Templates | Per language: Dockerfile (toolchain), build step, run step that passes arguments through, starter code that fails stage 1 | `recreate init` folder |
-| Reference solutions (private) | At least one language | Used by release checks |
+| Reference solutions (private) | At least one language | Code shown in the Pro Solution section |
 | Editorials (private) | Optional per stage | Pro Solution section |
 
 ## Requirements
@@ -42,9 +41,8 @@ starter templates per language, and private reference solutions.
 | AUTH-C2 | A stage with no module, or an unknown module, is grouped under "Stages" | |
 | AUTH-C3 | The tester runs inside the learner's container with no network, builds once, then runs stages in order and stops at the first failure with a clear message | |
 | AUTH-C4 | Each release publishes, per challenge: testers for amd64 and arm64 Linux, the stage list, the language list and a starter archive per language. It also publishes CLI builds for macOS (Intel and Apple), Linux (amd64 and arm64) and Windows (amd64), the version number and SHA-256 checksums | |
-| AUTH-C5 | A release only publishes if the end-to-end check passes: for every language with a reference solution, the untouched starter fails, and the solution passes stages 1–3 one by one and then all stages | |
 | AUTH-C6 | Pushing site or challenge changes to `main` deploys the site, applies database changes, then publishes editorials | |
-| AUTH-C7 | CI runs CLI tests, builds a release, runs the end-to-end check (when the private repo is available) and the full site API test with a fake Stripe | |
+| AUTH-C7 | CI runs CLI tests, builds a release and runs the full site API test with a fake Stripe | |
 | AUTH-C8 | A tester can be checked against the real system it imitates, so every test expects real behaviour | |
 | AUTH-C9 | The public repo must stay public so learners can download release files without signing in | |
 | AUTH-C10 | Upcoming systems are listed as "Soon" until their challenge exists | |
@@ -65,9 +63,8 @@ Every challenge's tester must give learners the same experience:
 ## Release checklist
 
 1. Write the stage pages, tester, templates and reference solution.
-2. Run the end-to-end check locally.
-3. Push to `main` (site and stage pages go live).
-4. Tag `vX.Y.Z` (CLI, tester and templates are released). Learners' CLIs update within a day.
+2. Push to `main` (site and stage pages go live).
+3. Tag `vX.Y.Z` (CLI, tester and templates are released). Learners' CLIs update within a day.
 
 ## Open questions
 

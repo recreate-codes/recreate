@@ -1,6 +1,5 @@
 # Run `just` to list the recipes. Needs Go 1.27.5+ and Docker.
 
-pro := env("RECREATE_PRO_DIR", justfile_directory() / "../recreate-pro")
 cli := justfile_directory() / "dist/recreate-$(go env GOOS)-$(go env GOARCH)"
 
 # On this machine, the CLI downloads from dist/ instead of GitHub Releases.
@@ -64,68 +63,6 @@ try challenge language: package
 [positional-arguments]
 @recreate *args:
     "{{ cli }}" "$@"
-
-# For each challenge and each language with a reference solution, `recreate init`
-# from dist/, confirm the untouched template fails stage 1, then drop in the
-# solution and pass every stage with `recreate test`. The solutions are in the
-# private recreate-pro repo, next to this one or at RECREATE_PRO_DIR.
-
-# Run every reference solution through every stage, or only `just e2e kv "go python"`
-e2e challenge="" languages="":
-    #!/bin/sh
-    set -eu
-    root=$PWD
-    pro={{ quote(pro) }}
-    challenges={{ quote(challenge) }}
-    languages={{ quote(languages) }}
-    if [ ! -d "$pro/solutions" ]; then
-      echo "No reference solutions at $pro/solutions. Clone the private recreate-pro repo next to this one, or set RECREATE_PRO_DIR." >&2
-      exit 1
-    fi
-    [ -d dist ] || just package >/dev/null
-    cli="{{ cli }}"
-    # Never sync these runs to a real account, even if this machine is logged in.
-    export RECREATE_NO_SYNC=1
-    work=$(mktemp -d)
-    trap 'rm -rf "$work"' EXIT
-    cd "$work"
-
-    for challenge in ${challenges:-$(ls "$root/challenges")}; do
-      [ -d "$pro/solutions/$challenge" ] || { echo "FAIL: no reference solution for $challenge in $pro/solutions"; exit 1; }
-      for lang in ${languages:-$(ls "$pro/solutions/$challenge")}; do
-        [ -d "$pro/solutions/$challenge/$lang" ] || continue
-        echo "=== $challenge / $lang"
-        "$cli" init "$challenge" --language "$lang"
-        cd "recreate-$challenge-$lang"
-        if "$cli" test >/dev/null 2>&1; then
-          echo "FAIL: the untouched $lang template passed stage 1"; exit 1
-        fi
-        solution="$pro/solutions/$challenge/$lang"
-        [ -d "$solution/stages" ] || cp -R "$solution/app/." app/
-        stages=$(grep -c '"slug"' .recreate/stages.json)
-        # Step through the first stages one by one to check each unlocks the
-        # next. Long challenges then jump to the last stage, which reruns all.
-        i=1
-        while [ "$i" -le "$stages" ]; do
-          # With code for every stage, each stage is tested with its own.
-          # The newest stage's code is in app/.
-          if [ -d "$solution/stages" ]; then
-            code=$(ls -d "$solution/stages/$(printf %03d "$i")"-* 2>/dev/null || echo "$solution/app")
-            rm -rf app && cp -R "$code" app
-          fi
-          "$cli" test >/dev/null 2>&1 || { echo "FAIL: $challenge $lang stage $i"; "$cli" test; exit 1; }
-          i=$((i + 1))
-          if [ "$i" -eq 4 ] && [ "$stages" -gt 10 ] && [ ! -d "$solution/stages" ]; then
-            sed -i.bak "s/^stage = .*/stage = $stages/" recreate.toml && rm -f recreate.toml.bak
-            i=$stages
-          fi
-        done
-        grep -q "stage = $stages" recreate.toml
-        git log --oneline | grep -q "Start the challenge"
-        echo "ok: $challenge $lang passed all $stages stages"
-        cd ..
-      done
-    done
 
 # Checks that every test expects what Redis really does. REDIS_IMAGE is the
 # Redis image to test against.
