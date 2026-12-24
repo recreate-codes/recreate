@@ -43,6 +43,8 @@ cd site && npm ci && npm run test:local
 
 ## Add a challenge
 
+[docs/writing-a-module.md](docs/writing-a-module.md) explains how to plan stages that are fun to work through.
+
 1. `challenges/<id>/challenge.mdx` and `stages/NN-slug.mdx` (frontmatter: `title`, `order`, `slug`).
 2. A Go tester in `challenges/<id>/tester/` that runs stages 1..`RECREATE_STAGE` and
    supports `--list-json`. Stage slugs must match the MDX slugs.
