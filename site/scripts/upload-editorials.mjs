@@ -9,8 +9,8 @@
 //   teaser: One line free users see above the Unlock button.
 //   video: <Cloudflare Stream video id>
 //   ---
-// Next to it, solutions/<challenge>/<language>/stages/ can hold the code after
-// each stage. It is added below the text: see stage-code.mjs.
+// Next to it, solutions/<challenge>/<language>/ can hold the code after each
+// stage, for the file browser below the text: see stage-code.mjs.
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -71,15 +71,17 @@ for (const challenge of [...challenges].sort()) {
   for (const { slug } of pages) {
     const text = texts.includes(`${slug}.md`) ? readFileSync(join(dir, challenge, `${slug}.md`), "utf8") : "";
     const [front, body] = splitFrontmatter(text);
-    const html = (await marked.parse(body)) + stageCode(snapshots, slug, highlighter);
-    if (!html && !front.video) continue;
+    const html = await marked.parse(body);
+    const code = stageCode(snapshots, slug, highlighter);
+    if (!html && !front.video && !code.length) continue;
     const out = { html };
+    if (code.length) out.code = code;
     if (front.teaser) out.teaser = String(front.teaser);
     if (front.video) out.video = String(front.video);
     const path = join(tmp, `${challenge}-${slug}.json`);
     writeFileSync(path, JSON.stringify(out));
     const key = `${BUCKET}/editorials/${challenge}/${slug}.json`;
-    if (dryRun) console.log(`would put ${key} (${Math.ceil(html.length / 1024)} KB)`);
+    if (dryRun) console.log(`would put ${key} (${Math.ceil(statSync(path).size / 1024)} KB)`);
     else execFileSync("npx", ["wrangler", "r2", "object", "put", key, "--file", path, "--content-type", "application/json", where, ...persist], { stdio: ["ignore", "ignore", "inherit"] });
     count++;
   }

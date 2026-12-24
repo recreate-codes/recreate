@@ -7,7 +7,8 @@
 import { isPro } from "./billing";
 import { HttpError, b64url, json, manifest, now, randomToken, readJSON, type Auth, type Env } from "./http";
 
-type Editorial = { teaser?: string; html: string; video?: string };
+// `code` is the file browser's data, made by scripts/stage-code.mjs and passed on as it is.
+type Editorial = { teaser?: string; html: string; code?: unknown[]; video?: string };
 
 // GET /api/pro/editorial?challenge=kv&stage=respond-to-ping
 export async function editorial(req: Request, env: Env, url: URL, auth: Auth | null): Promise<Response> {
@@ -18,10 +19,10 @@ export async function editorial(req: Request, env: Env, url: URL, auth: Auth | n
   const obj = await env.PRO.get(`editorials/${challenge}/${slug}.json`);
   if (!obj) throw new HttpError(404, "There's no solution for this stage yet.");
   const ed = (await obj.json()) as Editorial;
-  const preview = { teaser: ed.teaser ?? null, has_text: !!ed.html, has_video: !!ed.video, signed_in: !!auth };
+  const preview = { teaser: ed.teaser ?? null, has_text: !!ed.html, has_code: !!ed.code?.length, has_video: !!ed.video, signed_in: !!auth };
   if (!auth) throw new HttpError(402, "Sign in and go Pro to read the solution.", preview);
   if (!(await isPro(env, auth.user))) throw new HttpError(402, "The solution is part of Pro.", preview);
-  return json({ html: ed.html, video: ed.video ? await streamEmbed(env, ed.video) : null }, 200, { "cache-control": "private, no-store" });
+  return json({ html: ed.html, code: ed.code ?? [], video: ed.video ? await streamEmbed(env, ed.video) : null }, 200, { "cache-control": "private, no-store" });
 }
 
 // ---------- Cloudflare Stream ----------

@@ -156,7 +156,9 @@ async function billingChecks() {
     assert.equal(r.data.teaser, "Read the request, ignore it, and write one fixed reply.");
     assert.equal(r.data.has_video, true);
     assert.equal(r.data.has_text, true);
+    assert.equal(r.data.has_code, true);
     assert.ok(!JSON.stringify(r.data).includes("PONG"), "free users never get the editorial body");
+    assert.ok(!("code" in r.data) && !JSON.stringify(r.data).includes("main.py"), "nor the solution's files");
     assert.equal((await call("GET", "/api/pro/editorial?challenge=kv&stage=bind-to-a-port", { as })).status, 404, "no editorial yet");
     assert.equal((await call("GET", "/api/pro/editorial?challenge=kv&stage=nope", { as })).status, 404);
     const pid = crypto.randomUUID();
@@ -213,9 +215,15 @@ async function billingChecks() {
     r = await call("GET", "/api/pro/editorial?challenge=kv&stage=respond-to-ping", { as });
     assert.equal(r.status, 200);
     assert.match(r.data.html, /PONG/);
-    assert.match(r.data.html, /What changed/);
-    assert.match(r.data.html, /class="line add"/);
-    assert.match(r.data.html, /All the code after this stage/);
+    assert.equal(r.data.code.length, 1);
+    assert.equal(r.data.code[0].language, "Python");
+    assert.equal(r.data.code[0].base, null, "the first snapshot is compared with the starter code");
+    const main = r.data.code[0].files.find((f) => f.path === "app/main.py");
+    assert.equal(main.status, "modified");
+    assert.equal(main.diff.replaceAll("+", "").length, main.old.length, "the diff covers the whole old file");
+    assert.equal(main.diff.replaceAll("-", "").length, main.new.length, "and the whole new one");
+    assert.match(main.new.join("\n"), /pong/);
+    assert.ok(!main.old.join("\n").includes("pong"));
     assert.match(r.headers.get("cache-control"), /private/);
     const m = r.data.video.iframe.match(/^https:\/\/customer-testcode\.cloudflarestream\.com\/([^/]+)\/iframe$/);
     assert.ok(m, r.data.video.iframe);
@@ -227,7 +235,7 @@ async function billingChecks() {
       const pub = await crypto.subtle.importKey("jwk", JSON.parse(process.env.TEST_STREAM_PUBLIC_JWK), { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["verify"]);
       assert.ok(await crypto.subtle.verify("RSASSA-PKCS1-v1_5", pub, Buffer.from(sig, "base64url"), new TextEncoder().encode(`${h}.${p}`)), "video token signature");
     }
-    step("Pro: editorial HTML with the stage's code, and a signed video link");
+    step("Pro: editorial HTML, the stage's files with their diff, and a signed video link");
 
     // Submissions.
     assert.equal((await call("POST", "/api/submissions", { token, body: { project_id: crypto.randomUUID(), files } })).status, 409, "unsynced project");

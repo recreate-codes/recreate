@@ -45,9 +45,10 @@ const { Content } = await render(entry);
         <div role="tabpanel" id={`panel-${kind}`} aria-labelledby={`tab-${kind}`} data-panel={kind} hidden>
           <p class="muted" data-sol-note>Loading…</p>
           <div class={kind === "video" ? "solution-video" : "solution-body"} data-sol-content hidden></div>
+          {kind === "editorial" && <div class="solution-code" data-sol-code hidden></div>}
           <div class="solution-lock" data-sol-lock hidden>
             <p class="solution-teaser" data-sol-teaser hidden></p>
-            <p>{kind === "video" ? "Watch this stage being solved, step by step." : "A written walkthrough of this stage, step by step."}</p>
+            <p data-sol-about>{kind === "video" ? "Watch this stage being solved, step by step." : "A written walkthrough of this stage, step by step."}</p>
             <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
           </div>
         </div>
@@ -140,16 +141,17 @@ const { Content } = await render(entry);
       const failed = !r || !data || ![200, 402, 404].includes(r.status);
       const has = { editorial: false, video: false };
       if (r?.status === 200 && data) {
-        has.editorial = !!data.html;
+        has.editorial = !!data.html || !!data.code.length;
         has.video = !!data.video;
-        if (has.editorial) reveal("editorial", "[data-sol-content]").innerHTML = data.html;
+        if (data.html) reveal("editorial", "[data-sol-content]").innerHTML = data.html;
+        if (data.code.length) (await import("../../lib/solution-code")).showCode(reveal("editorial", "[data-sol-code]"), data.code);
         if (has.video) {
           videoSrc = data.video.iframe;
           reveal("video", "[data-sol-content]");
           if (!panel("video").hidden) loadVideo();
         }
       } else if (r?.status === 402 && data) {
-        has.editorial = data.has_text;
+        has.editorial = data.has_text || data.has_code;
         has.video = data.has_video;
         for (const kind of ["editorial", "video"] as const) {
           if (!has[kind]) continue;
@@ -158,6 +160,11 @@ const { Content } = await render(entry);
             const teaser = lock.querySelector<HTMLElement>("[data-sol-teaser]")!;
             teaser.textContent = data.teaser;
             teaser.hidden = false;
+          }
+          if (kind === "editorial" && data.has_code) {
+            lock.querySelector("[data-sol-about]")!.textContent = data.has_text
+              ? "A written walkthrough of this stage, the solution's files, and what changed since the stage before."
+              : "The solution's files for this stage, and what changed since the stage before.";
           }
           if (!data.signed_in) {
             const cta = lock.querySelector<HTMLAnchorElement>("[data-sol-cta]")!;
