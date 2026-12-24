@@ -6,14 +6,6 @@
 
 **Learn how software works by building it yourself.**
 
-Pick a system and write it from scratch, one small stage at a time.<br>
-Tests run on your own computer.
-
-[![CI](https://github.com/recreate-codes/recreate/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/recreate-codes/recreate/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/recreate-codes/recreate)](https://github.com/recreate-codes/recreate/releases/latest)
-
-[Website](https://recreate.codes) · [Challenges](https://recreate.codes/catalog/) · [Install](https://recreate.codes/install/) · [Contributing](CONTRIBUTING.md)
-
 </div>
 
 ## Quick start
