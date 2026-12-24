@@ -1,0 +1,50 @@
+---
+title: One below the other
+order: 14
+module: A real button
+difficulty: easy
+slug: one-below-the-other
+---
+
+The box sticks to the text, and it would look better below it. Now that taffy does the work, that's a few lines.
+
+![A blue window with "Count: 0" in the middle, and a white square below it](/gpui/column.png)
+
+## The app
+
+Tell the big box how to place what's in it:
+
+```rust
+.flex_col()
+.gap(16.0)
+```
+
+- **`flex_col`** makes a column: the children go from top to bottom, and not from left to right.
+- **`gap`** leaves some space between them.
+
+## What to do
+
+Write the two methods in `app/element.rs`. Both only change the style:
+
+```rust
+pub fn flex_col(self) -> Self;
+pub fn gap(self, space: f32) -> Self;
+```
+
+<Hint title="Hint 1: What are these called in taffy?">
+
+They are two fields of `Style`: `flex_direction` and `gap`. The direction you want is `FlexDirection::Column`.
+
+</Hint>
+
+<Hint title="Hint 2: Why does gap want a Size?">
+
+There can be space from left to right and from top to bottom. `Size::length(space)` sets both.
+
+</Hint>
+
+Try it without `items_center`, too. In a column, `justify_center` and `items_center` have changed sides.
+
+## How it's tested
+
+The tester shows a text above a box with two different gaps, and compares how far apart they are.

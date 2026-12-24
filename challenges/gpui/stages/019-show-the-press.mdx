@@ -1,0 +1,46 @@
+---
+title: Show the press
+order: 19
+module: A real button
+difficulty: easy
+slug: show-the-press
+---
+
+Press the button and hold it. Did it work? You can't tell until you let go. A real button goes down under your finger.
+
+![The mouse is on the button, and the button is a darker blue](/gpui/pressed.png)
+
+## The app
+
+```rust
+.active(|style| style.bg(rgb(0x8bb8ff)))
+```
+
+**`active`** is how the button looks while it's pressed.
+
+## What to do
+
+It works like `hover`, with one difference: it's not about where the mouse is, but about where it **went down**.
+
+1. Write `active` in `app/element.rs`, as you did with `hover`.
+2. A click starts with `ElementState::Pressed`. Keep the position of the mouse at that moment in a second field of `Running`. When
+   the button of the mouse comes up again, forget it.
+3. When you draw a box, look if the mouse went down in it. If so, use the background of its `active`.
+4. Ask for a new picture both times.
+
+<Hint title="Hint 1: Can I use contains again?">
+
+Yes. The field is an `Option<(f32, f32)>` too, so ask `contains` about that point.
+
+</Hint>
+
+<Hint title="Hint 2: Which one wins, hover or active?">
+
+While you press the button, the mouse is on it, and both are true. `active` wins, so look at it last.
+
+</Hint>
+
+## How it's tested
+
+The tester presses the button and holds it, and looks at its color. Then it lets go, and the color of `hover` has to come back. It
+also presses next to the button, and then nothing may change.

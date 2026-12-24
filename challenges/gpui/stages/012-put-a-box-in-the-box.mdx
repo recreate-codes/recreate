@@ -1,0 +1,86 @@
+---
+title: Put a box in the box
+order: 12
+module: A real button
+difficulty: medium
+slug: put-a-box-in-the-box
+---
+
+Your counter works, but where do you click? Anywhere: the whole window is one big button. At the end of this module it has a real
+one, with round corners, that lights up under the mouse.
+
+A button is a small box in the big one. So far, a box can only hold a text.
+
+![A blue window with "Count: 0" in the middle, and a white square in the top left corner](/gpui/box.png)
+
+## The app
+
+Add a second child to the box in `render`:
+
+```rust
+.child(format!("Count: {}", self.count))
+.child(div().size(80.0).bg(rgb(0xffffff)))
+```
+
+**`size`** makes a square: 80 wide and 80 high.
+
+## What to do
+
+Now `child` takes a text or a box, and there can be many of them. The trick is to treat both the same: **a text is a box too, with
+only the text in it.**
+
+1. In `app/element.rs`, give `Div` the fields `children: Vec<Div>` and `size: f32`. Then change `child`, and write `size`:
+
+   ```rust
+   pub fn child(self, child: impl Into<Div>) -> Self;
+   pub fn size(self, size: f32) -> Self;
+   ```
+
+2. Teach Rust to turn a text into a box, once for `String` and once for `&str`:
+
+   ```rust
+   impl From<String> for Div {
+       fn from(text: String) -> Self;
+   }
+   ```
+
+   Now `child.into()` gives you a box, whatever the app passed.
+3. When you draw, fill the background as before. Then go through the children. For each one, fill its square in the top left
+   corner of the window, and draw its text as you did until now.
+
+The colors of the text, and whether it's in the middle, still come from the big box.
+
+<Hint title="Hint 1: How do I make a box from a text?">
+
+Take an empty box, and change one field: `Div { text, ..div() }`. The two dots mean "and the rest from here".
+
+For `&str`, make a `String` first, and then use what you just wrote: `text.to_string().into()`.
+
+</Hint>
+
+<Hint title="Hint 2: How do I fill a square?">
+
+With two loops, one for `y` and one for `x`. The pixel is at `y * width + x`, as it was for the letters.
+
+</Hint>
+
+<Hint title="Hint 3: My square is too small">
+
+Your screen has very small pixels. Multiply the size by the `scale_factor()` of the window, as you did with the font size.
+
+</Hint>
+
+<Hint title="Hint 4: My app panics when I make the window small">
+
+The square doesn't fit anymore, and you draw outside the list of pixels. Stop at the edge: `side.min(size.width)`, and the same for
+the height.
+
+</Hint>
+
+## How it's tested
+
+The tester puts a box of a random size and color in a window, and looks at every pixel. Then it makes the window smaller than the
+box. It also checks that a text and a box can be there together.
+
+<Callout>Did you start this project before this module was out? Then it doesn't have what the next stages need. Make a new one with
+`recreate init gpui`. Copy `app`, `counter` and `recreate.toml` from your old project into it, and run `recreate test` there.</Callout>

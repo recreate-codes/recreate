@@ -1,0 +1,71 @@
+---
+title: Click only the button
+order: 17
+module: A real button
+difficulty: medium
+slug: click-only-the-button
+---
+
+It looks like a button now. But click next to it, and the count goes up anyway. The listener still belongs to the whole window.
+
+## The app
+
+Move `on_click` from the big box to the button:
+
+```rust
+.child(
+    div()
+        // the padding, the corners and the colors, as before
+        .child("+1")
+        .on_click(cx.listener(|this, cx| {
+            this.count += 1;
+            cx.notify();
+        })),
+)
+```
+
+Now nothing happens at all, wherever you click. Your framework only looks at the listener of the big box.
+
+## What to do
+
+winit says that the user clicked, but not on what. It doesn't know about your boxes. But you do: you know where each one is.
+
+1. winit doesn't say where the click was, either. It sends `WindowEvent::CursorMoved` each time the mouse moves. Keep the last
+   position in a field of `Running`.
+2. Write a function that says if a point is in a box:
+
+   ```rust
+   pub fn contains(place: &Layout, point: (f32, f32)) -> bool;
+   ```
+
+3. When the user clicks, find out where the boxes are. Call the listener of each box that has one and has the mouse in it.
+
+<Hint title="Hint 1: Where are the boxes?">
+
+`layout` told you when you drew them. Ask it again: with the same box and the same window, it gives the same answer. You need the
+size of the window in both places now, so a small function for that is handy.
+
+</Hint>
+
+<Hint title="Hint 2: The clicks are in the wrong place">
+
+winit counts the small pixels of your screen, and `layout` doesn't. This turns one into the other:
+
+```rust
+let position = position.to_logical(surface.window().scale_factor());
+```
+
+Then `position.x` and `position.y` are in the units of your app.
+
+</Hint>
+
+<Hint title="Hint 3: When is a point in a box?">
+
+When it's not left of the box, not right of it, not above it and not below it. The right side is at
+`place.location.x + place.size.width`.
+
+</Hint>
+
+## How it's tested
+
+The tester clicks on the button near its corners, and just outside of it on all sides.

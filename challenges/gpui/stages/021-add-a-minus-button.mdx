@@ -1,0 +1,75 @@
+---
+title: Add a minus button
+order: 21
+module: A real button
+difficulty: easy
+slug: add-a-minus-button
+---
+
+A counter should go down, too. For that, the app needs a second button that looks just like the first. You could copy those ten
+lines. But a button is only a value, so a **function** can make one:
+
+![A blue window with "Count: 0", and below it two buttons, "-" and "+"](/gpui/two.png)
+
+## The app
+
+```rust
+fn button(label: &str) -> Div {
+    div()
+        .w(64.0)
+        .p(12.0)
+        .justify_center()
+        .rounded(12.0)
+        .bg(rgb(0xffffff))
+        .hover(|style| style.bg(rgb(0xc7dcff)))
+        .active(|style| style.bg(rgb(0x8bb8ff)))
+        .text_color(rgb(0x1f6feb))
+        .child(label)
+}
+```
+
+In `render`, put two of them in a box of their own, in place of the old button:
+
+```rust
+.child(
+    div()
+        .gap(16.0)
+        .child(button("-").on_click(cx.listener(|this, cx| {
+            this.count -= 1;
+            cx.notify();
+        })))
+        .child(button("+").on_click(cx.listener(|this, cx| {
+            this.count += 1;
+            cx.notify();
+        }))),
+)
+```
+
+The count can go below 0 now, so make it an `i32`.
+
+## What to do
+
+Almost nothing, and that's the point. Boxes in boxes, places, colors, clicks: your framework does it all for two buttons as it did
+for one.
+
+Only one thing is missing. A "-" is narrower than a "+", so one button would be narrower than the other. **`w`** gives a box a
+width, and leaves the height to what's in it:
+
+```rust
+pub fn w(self, width: f32) -> Self;
+```
+
+<Hint title="Hint 1: How do I set only the width?">
+
+`size` in the style has a `width` and a `height`. Set the first one to `length(width)`.
+
+</Hint>
+
+## How it's tested
+
+The tester shows a counter with two buttons and clicks on both, and between them. Each button may only do its own job.
+
+## What you have now
+
+A button that you'd find in a real app, and a framework that can place any box in any other. The app says what a button is, in one
+function, and uses it as often as it likes. Apps for the real GPUI are made in the same way.

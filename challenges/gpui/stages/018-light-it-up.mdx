@@ -1,0 +1,60 @@
+---
+title: Light it up
+order: 18
+module: A real button
+difficulty: easy
+slug: light-it-up
+---
+
+Move your mouse over a button in any app, and it changes a little. It tells you "yes, you can click me". Yours says nothing.
+
+![The mouse is on the button, and the button is light blue](/gpui/hover.png)
+
+## The app
+
+```rust
+.hover(|style| style.bg(rgb(0xc7dcff)))
+```
+
+The closure gets an empty box and says what's different while the mouse is on the button. This is called **hover**.
+
+## What to do
+
+1. In `app/element.rs`, call the closure right away, and keep the box that it returns:
+
+   ```rust
+   pub(crate) hover: Option<Box<Div>>,
+
+   pub fn hover(self, style: impl FnOnce(Div) -> Div) -> Self;
+   ```
+
+   A `Div` can't have a `Div` right inside it, because then it would never end. `Box` puts the second one somewhere else.
+2. When you draw a box, look if the mouse is in it. If so, use the background of its `hover`, if there is one.
+3. When the mouse moves, ask for a new picture.
+
+Then move the mouse out of the window, quickly. The button may stay blue! winit sends `CursorLeft` when that happens, and from
+then on there's no position. An `Option` can say that.
+
+<Hint title="Hint 1: What do I pass to the closure?">
+
+An empty `div()`. In a method of `Div`, that's still the function that makes a box: `style(div())`.
+
+</Hint>
+
+<Hint title="Hint 2: How do I choose the background?">
+
+`hover.background.or(div.background)` takes the first one, or the second if the first is `None`.
+
+</Hint>
+
+<Hint title="Hint 3: What does contains do without a mouse?">
+
+Let it take an `Option<(f32, f32)>`. Without a point, the answer is `false`.
+
+</Hint>
+
+Each new picture calls `render`, so your view is now rendered when the mouse moves, too.
+
+## How it's tested
+
+The tester moves the mouse on the button, next to it, and out of the window. It looks at the color each time.

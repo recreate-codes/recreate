@@ -329,8 +329,9 @@ func redrawOnNotify(r *run) error {
 	}
 	r.logf("< the view isn't rendered again")
 
-	if r.apps.realRev != "" {
-		// GPUI also draws after every click, because pressed buttons may look different.
+	if r.apps.realRev != "" || r.apps.form >= mouseStage {
+		// Once a box can react to the mouse, the window also needs a new picture
+		// when the mouse does something.
 		return nil
 	}
 	r.logf("> start a counter at %d that calls notify() only when the count is even", first)

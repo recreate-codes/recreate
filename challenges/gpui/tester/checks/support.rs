@@ -55,3 +55,18 @@ pub fn root() -> gpui::Div { //@4+
 pub fn root() -> Stateful<gpui::Div> { //@real
     gpui::div().id("root").size_full().flex().text_3xl() //@real
 } //@real
+
+// A box in the window. Its name is only for real GPUI, which needs one to tell
+// apart the boxes that listen to the mouse.
+pub fn div(_name: &'static str) -> gpui::Div { //@12+
+    gpui::div() //@12+
+} //@12+
+pub fn div(name: &'static str) -> Stateful<gpui::Div> { //@real
+    gpui::div().id(name).flex() //@real
+} //@real
+
+// Real GPUI has a type for sizes.
+pub fn px(size: f32) -> f32 { //@12+
+    size //@12+
+} //@12+
+pub use gpui::px; //@real

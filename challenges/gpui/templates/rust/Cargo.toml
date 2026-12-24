@@ -12,13 +12,20 @@ path = "app/lib.rs"
 name = "counter"
 path = "counter/main.rs"
 
-# What your framework is built on: a window, the pixels in it, and text.
+# What your framework is built on: a window, the pixels in it, text, and a place
+# for everything.
 [dependencies]
 winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11"] }
 softbuffer = { version = "0.4.8", default-features = false, features = ["x11"] }
 cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+taffy = { version = "0.16.1", default-features = false, features = ["std", "taffy_tree", "flexbox"] }
 
 # No warnings about code and crates that you only use in a later stage.
 [lints]
 rust.dead_code = "allow"
 cargo.unused_dependencies = "allow"
+
+# Rust makes slow programs by default, so that they compile fast. Drawing all
+# the pixels of a window needs a bit more speed.
+[profile.dev]
+opt-level = 1

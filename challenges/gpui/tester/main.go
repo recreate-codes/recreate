@@ -31,7 +31,13 @@ type stage struct {
 	run    func(*run) error
 }
 
-const modCounter = "A counter on the screen"
+const (
+	modCounter = "A counter on the screen"
+	modButton  = "A real button"
+)
+
+// mouseStage is the first stage where a box looks different under the mouse: "light-it-up".
+const mouseStage = 18
 
 // Each stage's app is checks/<slug>.rs.
 var stages = []stage{
@@ -46,6 +52,16 @@ var stages = []stage{
 	{"count-the-clicks", "Count the clicks", modCounter, countTheClicks},
 	{"redraw-on-notify", "Show the new count", modCounter, redrawOnNotify},
 	{"write-a-listener", "Make clicks easy to write", modCounter, writeAListener},
+	{"put-a-box-in-the-box", "Put a box in the box", modButton, putABoxInTheBox},
+	{"give-each-its-place", "Give each its place", modButton, giveEachItsPlace},
+	{"one-below-the-other", "One below the other", modButton, oneBelowTheOther},
+	{"fit-the-box-to-its-text", "Fit the box to its text", modButton, fitTheBoxToItsText},
+	{"round-the-corners", "Round the corners", modButton, roundTheCorners},
+	{"click-only-the-button", "Click only the button", modButton, clickOnlyTheButton},
+	{"light-it-up", "Light it up", modButton, lightItUp},
+	{"show-the-press", "Show the press", modButton, showThePress},
+	{"change-your-mind", "Change your mind", modButton, changeYourMind},
+	{"add-a-minus-button", "Add a minus button", modButton, addAMinusButton},
 }
 
 func stageNumber(name string, fallback int) int {

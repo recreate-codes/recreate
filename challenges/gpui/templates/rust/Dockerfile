@@ -8,8 +8,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Build outside the project folder, so the container and your own computer
 # don't overwrite each other's files.
 ENV CARGO_TARGET_DIR=/tmp/target
-# Compile the crates that Cargo.toml names once, with an empty framework. Tests
-# run without a network and only compile your code.
+# Compile the crates that Cargo.toml names once, with an empty framework: winit,
+# softbuffer, cosmic-text and taffy. Tests run without a network and only compile
+# your code.
 WORKDIR /deps
 COPY . .
 RUN mkdir app counter \

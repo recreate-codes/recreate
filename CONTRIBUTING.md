@@ -56,7 +56,7 @@ Notes on the current challenges:
 
 - `kv`: the tester passes against real Redis 8. Set `RECREATE_ONLY=<n>`
   when running the tester to run just one stage.
-- `gpui`: in progress, with the first of 8 modules written. The tester runs small apps on a
+- `gpui`: in progress, with the first 2 of 8 modules written. The tester runs small apps on a
   virtual screen, and looks at their pixels. See [docs/gpui-tester.md](docs/gpui-tester.md).
 
 ## How it fits together

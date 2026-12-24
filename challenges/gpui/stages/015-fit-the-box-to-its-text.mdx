@@ -1,0 +1,93 @@
+---
+title: Fit the box to its text
+order: 15
+module: A real button
+difficulty: medium
+slug: fit-the-box-to-its-text
+---
+
+A white square isn't a button yet. It needs a label:
+
+```rust
+.child(div().size(80.0).bg(rgb(0xffffff)).child("+1"))
+```
+
+You see nothing new. Your framework looks at the children of the big box, but not at *their* children. And even if it did, 80
+would be a guess: too much for "+1", and too little for "Add one".
+
+![A blue window with "Count: 0", and below it a white box that fits its label "+1"](/gpui/button.png)
+
+## The app
+
+Take out the size, and let the text decide:
+
+```rust
+.child(
+    div()
+        .p(12.0)
+        .bg(rgb(0xffffff))
+        .text_color(rgb(0x1f6feb))
+        .child("+1"),
+)
+```
+
+**`p`** is short for padding: the space around what's in the box.
+
+## What to do
+
+A box can be in a box that's in a box. For that, a function has to call itself for each child.
+
+1. In `app/layout.rs`, add boxes to the tree with a function that also adds their children. A box without a size is then as big
+   as what's in it. taffy does that for you.
+2. Read the places with a second function like that. taffy counts from the corner of **the box around it**, and you need the
+   place in the window. So add the two up on the way.
+3. Write `p` in `app/element.rs`. taffy calls it `padding`.
+4. The label is blue, and the count is white. The label is a box of its own, without a color, so it takes the color of the box
+   around it. Make `text_color` an `Option`, pass the color down in the function from step 2, and return it with each place:
+
+   ```rust
+   pub fn layout<'a>(..) -> Vec<(&'a Div, Layout, Rgba)>;
+   ```
+
+Let the list start with the big box itself. That will help you soon.
+
+<Hint title="Hint 1: How does the first function look?">
+
+```rust
+fn add(div: &Div, tree: &mut TaffyTree, fonts: &mut FontSystem) -> NodeId;
+```
+
+It adds the children first, because `new_with_children` wants to know their nodes. A box without children works with an empty list.
+
+</Hint>
+
+<Hint title="Hint 2: And the second one?">
+
+It gets a box and its node, the corner to count from, and the color of the box around it. It puts the box in the list, and then
+calls itself for each child, with its own corner and its own color:
+
+```rust
+for (child, node) in div.children.iter().zip(tree.children(node).unwrap()) {
+    // ...
+}
+```
+
+</Hint>
+
+<Hint title="Hint 3: How do I make the big box fill the window now?">
+
+Add it like the others. Then change its style with `tree.set_style(node, style)`, before `compute_layout`.
+
+</Hint>
+
+<Hint title="Hint 4: The label is there, but I can't see it">
+
+Two things can hide it. It may have the color of its box: look at the color you pass down. Or the box is drawn after it: a box
+has to come before its children in the list.
+
+</Hint>
+
+## How it's tested
+
+The tester shows boxes with short and long labels, and with more or less padding. It checks the size of the box, the place of the
+label, and its color. One label has no color of its own.

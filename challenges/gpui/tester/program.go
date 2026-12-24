@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"errors"
 	"fmt"
+	"image"
 	"image/png"
 	"math/rand"
 	"os"
@@ -220,6 +221,16 @@ func (r *run) click(button byte) {
 	r.screen.press(button)
 	r.screen.release(button)
 }
+
+// clickAt clicks a point in the window with the left button.
+func (r *run) clickAt(at image.Point) {
+	r.screen.moveMouse(at.X, at.Y)
+	r.screen.press(leftButton)
+	r.screen.release(leftButton)
+}
+
+// moveTo moves the mouse to a point in the window.
+func (r *run) moveTo(at image.Point) { r.screen.moveMouse(at.X, at.Y) }
 
 // savePicture writes what the window shows now into the learner's project.
 func (r *run) savePicture(appDir string) {

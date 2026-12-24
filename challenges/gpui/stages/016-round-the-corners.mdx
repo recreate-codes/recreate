@@ -1,0 +1,67 @@
+---
+title: Round the corners
+order: 16
+module: A real button
+difficulty: medium
+slug: round-the-corners
+---
+
+Your button has corners like a sheet of paper. A few pixels less, and it looks like something you want to press.
+
+![The same window, with round corners on the white button](/gpui/rounded.png)
+
+## The app
+
+Add one line to the button:
+
+```rust
+.rounded(12.0)
+```
+
+The 12 is the **radius**. Think of a circle in each corner that touches both sides. The radius is the distance from its middle
+to its edge.
+
+## What to do
+
+1. Give `Div` a field `radius: f32` and the method `rounded`.
+2. When you fill a box, ask for each pixel how much of it is inside. In most of the box, that's all of it. In a corner, it
+   depends on how far the pixel is from the middle of the circle.
+3. Mix the color of the box with what's there already. You have a function for that: `mix`, from your letters.
+
+The four corners look the same, so one function is enough. It counts from the nearest sides:
+
+```rust
+/// From 0, outside, to 1, inside.
+fn rounded(x: f32, y: f32, radius: f32) -> f32;
+```
+
+<Hint title="Hint 1: When is a pixel in a corner?">
+
+When `x` and `y` are both smaller than the radius. In all other places, return `1.0`.
+
+</Hint>
+
+<Hint title="Hint 2: How far is it from the middle of the circle?">
+
+The middle is at `radius` from both sides. `(radius - x).hypot(radius - y)` is the distance. It's the long side of a triangle, as
+in school.
+
+</Hint>
+
+<Hint title="Hint 3: How do I make the edge smooth?">
+
+If the distance is a bit less than the radius, the pixel is inside, and if it's a bit more, it's outside. In between, over the
+length of one pixel, go slowly from 1 to 0: `(radius - distance + 0.5).clamp(0.0, 1.0)`.
+
+</Hint>
+
+<Hint title="Hint 4: How far is a pixel from the nearest sides?">
+
+Measure from its middle, so add 0.5: `from_left = (x - left) as f32 + 0.5`. From the right side, it's the width of the box minus
+that. Take the smaller one. It's the same with top and bottom.
+
+</Hint>
+
+## How it's tested
+
+The tester shows a button with a random radius. It looks at each pixel in the corners, and expects a round and smooth edge.

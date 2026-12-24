@@ -1,0 +1,35 @@
+---
+title: Change your mind
+order: 20
+module: A real button
+difficulty: easy
+slug: change-your-mind
+---
+
+Press the button, and keep holding. Now you don't want to click anymore. In any app, you can move the mouse away and let go, and
+nothing happens.
+
+In yours, that works. But now try it the other way around: press **next to** the button, move onto it, and let go. The count goes
+up, and you never pressed the button.
+
+The app stays as it is.
+
+## What to do
+
+A click is two things: the mouse went down on the button, **and** it came up on the same one.
+
+You know both places. So when the mouse comes up, only call the listener of a box that has both of them in it.
+
+<Hint title="Hint 1: I forgot where the mouse went down">
+
+You set that field to `None` when the mouse comes up, and now you still need it. `take()` gives you what was in it, and leaves
+`None`.
+
+</Hint>
+
+It's one of the smallest changes so far, and nobody will ever notice it. They'd only notice if it were missing.
+
+## How it's tested
+
+The tester presses on the button and lets go next to it, and the other way around. Both times, the listener may not be called. Then
+it presses the button, moves away, comes back and lets go. That's a click.

@@ -223,6 +223,19 @@ func (p *picture) ink(background rgb) image.Rectangle {
 	return box
 }
 
+// box returns the smallest rectangle around the pixels in a color.
+func (p *picture) box(color rgb) image.Rectangle {
+	var box image.Rectangle
+	for y := range p.height {
+		for x := range p.width {
+			if p.at(x, y).near(color, 2) {
+				box = box.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	return box
+}
+
 func (p *picture) image() image.Image {
 	out := image.NewRGBA(image.Rect(0, 0, p.width, p.height))
 	for i, c := range p.pixels {

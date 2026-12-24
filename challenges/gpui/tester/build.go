@@ -26,6 +26,7 @@ type apps struct {
 	realRev string
 	dir     string
 	binary  string
+	form    int // the newest stage that the framework is ready for
 }
 
 func (a *apps) remove() { os.RemoveAll(a.dir) }
@@ -83,6 +84,7 @@ func buildApps(appDir, realRev string, from, upTo, form int) (*apps, *brokenStag
 		upTo--
 		form = upTo
 	}
+	a.form = form
 	return a, broken, nil
 }
 
@@ -157,6 +159,10 @@ gpui = %s
 %s
 
 [workspace]
+
+# As in the learner's project, so that compiled crates can be used again.
+[profile.dev]
+opt-level = 1
 `, gpui, platform)
 
 	var program strings.Builder

@@ -1,0 +1,101 @@
+---
+title: Give each its place
+order: 13
+module: A real button
+difficulty: hard
+slug: give-each-its-place
+---
+
+Add a second square to your app, and you'll still see only one. They're both in the corner, on top of each other. Every box needs a
+place of its own.
+
+You could work it out by hand: the text is this wide, so the box starts there. But then the window changes size, or the count
+gets another digit. This job is called **layout**, and your framework should do it for every app.
+
+![A blue window with "Count: 0" and a white square next to each other, in the middle](/gpui/side.png)
+
+The app stays as it is.
+
+## Who does the math
+
+The rules for layout are the ones that web pages use, called **flexbox**. The crate [taffy](https://docs.rs/taffy/0.16.1/taffy/)
+knows them, and GPUI uses it too. It's in your project already.
+
+taffy knows nothing about windows or pixels. You give it a **tree** of boxes, and for each one a `Style` that says what it wants.
+It answers with a place and a size for each.
+
+## What to do
+
+1. In `app/element.rs`, give `Div` a field `style: taffy::Style`. It replaces `size`, `justify_center` and `items_center`. The three
+   methods stay, but now they change the style.
+2. A text has a place and a size now too, so a box without a color would come out black. Make `background` an `Option<Rgba>`.
+3. Make a file `app/layout.rs`, and add it to `app/lib.rs`. Write a function that finds a place for each child:
+
+   ```rust
+   pub fn layout<'a>(root: &'a Div, window: Size<f32>, fonts: &mut FontSystem) -> Vec<(&'a Div, Layout)>;
+   ```
+
+   `Size` and `Layout` are taffy's. `'a` says that you give back the same boxes that you got.
+4. When you draw, go through what `layout` returns. Fill each box, and draw its text, at the place that taffy found.
+5. Delete your code that put the text in the middle. taffy does that now, and for all children.
+
+<Hint title="Hint 1: What goes in the style?">
+
+```rust
+self.style.size = Size::from_lengths(size, size);
+self.style.justify_content = JustifyContent::CENTER;
+self.style.align_items = AlignItems::CENTER;
+```
+
+These names come from `use taffy::prelude::*;`.
+
+</Hint>
+
+<Hint title="Hint 2: How do I ask taffy?">
+
+Make a `TaffyTree::new()`. For each child, `tree.new_leaf(style)` gives you a `NodeId`, taffy's name for a box. Collect them in a
+list. Then make the box around them, and start:
+
+```rust
+let window = tree.new_with_children(style, &nodes).unwrap();
+tree.compute_layout(window, Size::MAX_CONTENT).unwrap();
+```
+
+After that, `tree.layout(node)` tells you the `location` and the `size` of each one.
+
+The big box fills the window. So before you add it, set the size in its style: `window.map(length)`.
+
+</Hint>
+
+<Hint title="Hint 3: How does taffy know how big a text is?">
+
+It doesn't. You have to tell it, and you know how to find out: make the cosmic-text `Buffer`, and ask for `line_w`. The
+height is the height of the line. Put both in the style of that child.
+
+You need such a buffer here, and again when you draw. So make a function for it:
+
+```rust
+pub fn shape(text: &str, font_size: f32, fonts: &mut FontSystem) -> Buffer;
+```
+
+</Hint>
+
+<Hint title="Hint 4: Everything is too big, too small or in the wrong place">
+
+The app and taffy count in the same units, and a screen with small pixels has more of them. So divide the size of the window by
+the `scale_factor()` before you pass it to `layout`. Multiply every place and size by it when you draw.
+
+</Hint>
+
+<Hint title="Hint 5: My app panics when I make the window small">
+
+A place in the middle can be less than 0. Work with `i32`, and start at `left.max(0)`.
+
+</Hint>
+
+This is the biggest stage of the module, and the next ones build on it.
+
+## How it's tested
+
+The tester shows a text and a box, in both orders. They have to be next to each other and in the middle, also after the window
+changes size.
