@@ -10,7 +10,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 )
 
@@ -28,7 +30,8 @@ type apps struct {
 
 func (a *apps) remove() { os.RemoveAll(a.dir) }
 
-// brokenStage is the first stage whose app doesn't compile.
+// brokenStage is the first stage whose app doesn't compile, with the
+// compiler's errors.
 type brokenStage struct {
 	stage  int
 	errors []string
@@ -46,14 +49,17 @@ func (b *brokenStage) report() error {
 			logf(b.stage, "%s", line)
 		}
 	}
-	return fmt.Errorf("[stage %d] failed: this stage's app doesn't compile against your crate. "+
-		"The errors above name what is missing or has a different signature", b.stage)
+	return fmt.Errorf("[stage %d] failed: this stage's app doesn't compile with your framework. "+
+		"The errors above name what is missing or looks different", b.stage)
 }
 
-// buildApps compiles the learner's project, then the apps for these stages. An
-// app that doesn't compile uses something the crate doesn't have: that stage
-// and later ones are left out, so the stages before it can still run.
-func buildApps(appDir, realRev string, from, upTo int) (*apps, *brokenStage, error) {
+// buildApps compiles the learner's project, then the apps for these stages.
+//
+// If the apps don't compile, the framework doesn't have what the newest stage
+// asks for yet. Then buildApps leaves that stage out and writes the others as
+// they were before it, so the stages that did work still run. form is the
+// newest stage that the framework should be ready for.
+func buildApps(appDir, realRev string, from, upTo, form int) (*apps, *brokenStage, error) {
 	if realRev == "" {
 		if err := build(appDir); err != nil {
 			return nil, nil, fmt.Errorf("[build] failed: %v", err)
@@ -66,15 +72,16 @@ func buildApps(appDir, realRev string, from, upTo int) (*apps, *brokenStage, err
 	a := &apps{appDir: appDir, realRev: realRev, dir: dir}
 	var broken *brokenStage
 	for from <= upTo {
-		found, err := a.compile(from, upTo)
+		errors, err := a.compile(from, upTo, form)
 		if err != nil {
 			return a, nil, err
 		}
-		if found == nil {
+		if errors == nil {
 			break
 		}
-		broken = found
-		upTo = found.stage - 1
+		broken = &brokenStage{stage: upTo, errors: errors}
+		upTo--
+		form = upTo
 	}
 	return a, broken, nil
 }
@@ -101,14 +108,44 @@ func build(appDir string) error {
 	return nil
 }
 
+// tag marks a line of an app that only some versions of the framework need.
+// See checks/support.rs.
+var tag = regexp.MustCompile(`\s*//@(real|(\d+)(?:-(\d+)|\+))$`)
+
+// source returns an app as it looks at stage form, or for the real gpui crate.
+func source(text string, form int, real bool) string {
+	var lines []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if m := tag.FindStringSubmatchIndex(line); m != nil {
+			part := func(i int) string {
+				if m[2*i] < 0 {
+					return ""
+				}
+				return line[m[2*i]:m[2*i+1]]
+			}
+			if (part(1) == "real") != real {
+				continue
+			}
+			first, _ := strconv.Atoi(part(2))
+			last, err := strconv.Atoi(part(3))
+			if !real && (form < first || err == nil && form > last) {
+				continue
+			}
+			line = line[:m[0]]
+		}
+		lines = append(lines, line)
+	}
+	return strings.Join(lines, "\n")
+}
+
 // write writes the apps for these stages as a Rust program.
-func (a *apps) write(from, upTo int) error {
+func (a *apps) write(from, upTo, form int) error {
 	gpui := fmt.Sprintf("{ path = %q }", a.appDir)
-	platform := fmt.Sprintf("{ path = %q }", filepath.Join(a.appDir, "gpui_platform"))
+	platform := ""
 	if a.realRev != "" {
 		git := fmt.Sprintf(`git = "https://github.com/zed-industries/gpui", rev = %q`, a.realRev)
 		gpui = "{ " + git + " }"
-		platform = "{ " + git + `, features = ["x11"] }`
+		platform = "gpui_platform = { " + git + `, features = ["x11"] }`
 	}
 	manifest := fmt.Sprintf(`[package]
 name = "gpui-checks"
@@ -117,7 +154,7 @@ edition = "2024"
 
 [dependencies]
 gpui = %s
-gpui_platform = %s
+%s
 
 [workspace]
 `, gpui, platform)
@@ -146,7 +183,7 @@ gpui_platform = %s
 		if err != nil {
 			return err
 		}
-		if err := os.WriteFile(filepath.Join(src, f.Name()), data, 0o644); err != nil {
+		if err := os.WriteFile(filepath.Join(src, f.Name()), []byte(source(string(data), form, a.realRev != "")), 0o644); err != nil {
 			return err
 		}
 	}
@@ -166,9 +203,9 @@ gpui_platform = %s
 }
 
 // compile builds the apps for these stages. If they don't compile, it returns
-// the first stage at fault.
-func (a *apps) compile(from, upTo int) (*brokenStage, error) {
-	if err := a.write(from, upTo); err != nil {
+// the compiler's errors, with those in the newest stage's app first.
+func (a *apps) compile(from, upTo, form int) ([]string, error) {
+	if err := a.write(from, upTo, form); err != nil {
 		return nil, fmt.Errorf("tester could not write its apps: %v", err)
 	}
 	args := []string{"build", "--quiet", "--message-format=json"}
@@ -188,12 +225,11 @@ func (a *apps) compile(from, upTo int) (*brokenStage, error) {
 		return nil, errors.New("cargo isn't installed in this image. Did the Dockerfile change?")
 	}
 
-	// Each error with the stage whose app it is in, or 0 for another file.
-	type compileError struct {
-		stage int
-		text  string
+	var newest, others []string
+	type span struct {
+		File    string `json:"file_name"`
+		Primary bool   `json:"is_primary"`
 	}
-	var found []compileError
 	decoder := json.NewDecoder(&stdout)
 	for {
 		var line struct {
@@ -202,10 +238,7 @@ func (a *apps) compile(from, upTo int) (*brokenStage, error) {
 			Message    struct {
 				Level    string `json:"level"`
 				Rendered string `json:"rendered"`
-				Spans    []struct {
-					File    string `json:"file_name"`
-					Primary bool   `json:"is_primary"`
-				} `json:"spans"`
+				Spans    []span `json:"spans"`
 			} `json:"message"`
 		}
 		if err := decoder.Decode(&line); err == io.EOF {
@@ -219,33 +252,20 @@ func (a *apps) compile(from, upTo int) (*brokenStage, error) {
 		if line.Reason != "compiler-message" || line.Message.Level != "error" || len(line.Message.Spans) == 0 {
 			continue
 		}
-		e := compileError{text: line.Message.Rendered}
-		for _, span := range line.Message.Spans {
-			for n := from; n <= upTo; n++ {
-				if span.Primary && filepath.Base(span.File) == stages[n-1].Slug+".rs" {
-					e.stage = n
-				}
-			}
+		inNewest := slices.ContainsFunc(line.Message.Spans, func(s span) bool {
+			return s.Primary && filepath.Base(s.File) == stages[upTo-1].Slug+".rs"
+		})
+		if inNewest {
+			newest = append(newest, line.Message.Rendered)
+		} else {
+			others = append(others, line.Message.Rendered)
 		}
-		found = append(found, e)
 	}
 	if buildErr == nil {
 		return nil, nil
 	}
-	if len(found) == 0 {
+	if len(newest)+len(others) == 0 {
 		return nil, fmt.Errorf("[build] cargo could not build the test apps:\n%s", stderr.String())
 	}
-	at := upTo
-	if !slices.ContainsFunc(found, func(e compileError) bool { return e.stage == 0 }) {
-		for _, e := range found {
-			at = min(at, e.stage)
-		}
-	}
-	broken := &brokenStage{stage: at}
-	for _, e := range found {
-		if e.stage == at || e.stage == 0 {
-			broken.errors = append(broken.errors, e.text)
-		}
-	}
-	return broken, nil
+	return append(newest, others...), nil
 }

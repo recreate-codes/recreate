@@ -142,10 +142,7 @@ func (s *screen) clickClose(w xproto.Window) error {
 	return xproto.SendEventChecked(s.conn, false, w, 0, string(message.Bytes())).Check()
 }
 
-const (
-	leftButton  = 1
-	rightButton = 3
-)
+const leftButton = 1
 
 func (s *screen) moveMouse(x, y int) {
 	xtest.FakeInput(s.conn, xproto.MotionNotify, 0, 0, s.root, int16(x), int16(y), 0)

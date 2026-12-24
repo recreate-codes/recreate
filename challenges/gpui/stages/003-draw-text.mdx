@@ -2,93 +2,62 @@
 title: Draw text
 order: 3
 module: A counter on the screen
-difficulty: hard
+difficulty: medium
 slug: draw-text
 ---
 
-A counter should show its count. Uncomment the lines for stage 3:
+Time for the counter to say something.
+
+![A blue window with "Count: 0" in the top left corner](/gpui/text.png)
+
+## The app
+
+Give the box a text and a text color:
 
 ```rust
-div()
-    .size_full()
-    .bg(rgb(0x1f6feb))
-    .text_color(rgb(0xffffff))
-    .text_3xl()
-    .child(format!("Count: {}", self.count))
-```
-
-At the end of this stage, "Count: 0" is in the top left corner of your window.
-
-## From letters to pixels
-
-You have a string and need pixels. Two steps are in between, and both are a lot of work, so GPUI uses a library
-for them. You use the one that GPUI has on Linux,
-[`cosmic-text`](https://docs.rs/cosmic-text/0.19.0/cosmic_text/):
-
-1. **Layout** picks the shape of each letter from a font, and decides where it goes. An "i" is narrow and a "w"
-   is wide, so you can't simply give each letter the same space.
-2. **Rasterizing** says which pixels a shape covers. The edge of a letter goes right through some pixels, so the
-   answer isn't yes or no. It's how much of the pixel is covered, from 0 to 255.
-
-```rust
-let mut fonts = FontSystem::new_with_locale_and_db("en-US".into(), font_database);
-let mut glyphs = SwashCache::new(); // remembers letters it has already rasterized
-
-// 1. Layout
-let mut buffer = Buffer::new(&mut fonts, Metrics::new(font_size, line_height));
-buffer.set_text("Count: 0", &Attrs::new(), Shaping::Advanced, None);
-buffer.shape_until_scroll(&mut fonts, false);
-
-// 2. Rasterizing. Your closure is called for each pixel that has a part of a letter.
-buffer.draw(&mut fonts, &mut glyphs, Color::rgb(0, 0, 0), |x, y, _, _, color| {
-    let covered: u8 = color.a();
-});
-```
-
-The `font_database` holds the fonts. There's one in your project, so the text looks the same on every computer:
-
-```rust
-let mut font_database = cosmic_text::fontdb::Database::new();
-font_database.load_font_data(include_bytes!("../fonts/IBMPlexSans-Regular.ttf").to_vec());
-```
-
-## Half a pixel
-
-What color is a pixel that a white letter covers for one quarter, on blue? One quarter white, three
-quarters blue. Mix red, green and blue separately:
-
-```text
-new = (background * (255 - covered) + text * covered) / 255
-```
-
-Without this, letters have rough edges. It's called **anti-aliasing**.
-
-## What to do
-
-```rust
-impl Div {
-    pub fn text_color(self, color: Rgba) -> Self;
-    pub fn text_3xl(self) -> Self;
-    pub fn child(self, text: impl Into<String>) -> Self;
+fn render(&mut self) -> Div {
+    div()
+        .bg(rgb(0x1f6feb))
+        .text_color(rgb(0xffffff))
+        .child("Count: 0")
 }
 ```
 
-- `text_3xl` sets the font size to 30 pixels. Without it, it's 16. The names come from
-  [Tailwind CSS](https://tailwindcss.com/docs/font-size), and GPUI has a whole row of them.
-- Use 1.618 times the font size as the line height, rounded. That's GPUI's default.
-- Making a `FontSystem` takes time. Keep one in the `App`, because all windows can use it.
-- On screens with small pixels, such as a Mac's, one "pixel" of your app is 2 real pixels wide. Multiply the font
-  size by the winit window's `scale_factor()`.
-- A window can be smaller than its text. Skip the pixels that are outside.
+## What to do
 
-<Callout>In GPUI, `child` takes any element, and you can call it many times. Here one text is enough. Boxes inside boxes come in the next module.</Callout>
+First let the box remember both. In `app/element.rs`, add two fields to `Div`, `text: String` and `text_color: Rgba`, and
+two methods like `bg`:
+
+```rust
+pub fn text_color(self, color: Rgba) -> Self;
+pub fn child(self, text: impl Into<String>) -> Self;
+```
+
+`impl Into<String>` lets the app pass a `"text"` or a `String`. Turn it into a `String` with `text.into()`.
+
+Now draw it. Finding out which pixels belong to a letter is a project of its own, so `app/given/text.rs` does it for
+you. In `app/app.rs`:
+
+```rust
+let mut font = Font::load(); // once, before native::open_window
+
+// for each picture, after filling the background:
+let line = font.line(&div.text, 30.0 * frame.scale);
+font.draw(&line, |x, y, covered| {
+    // The letters touch the pixel at x, y.
+});
+```
+
+- `30.0` is the size of the text. On a screen with very small pixels, `frame.scale` makes it bigger.
+- `covered` says how much of the pixel is inside the letter, from 0 to 255. If it's more than 127, give that pixel the text
+  color.
+- `frame.pixel(x, y)` gives you a pixel you can change, or `None` if it's outside the window. It needs a `mut frame`.
+
+`open_window` is getting long. This is a good moment for a function `draw(div: &Div, mut frame: Frame, font: &mut Font)`.
+
+The imports are `use crate::Div;`, `use crate::given::native::Frame;` and `use crate::given::text::Font;`.
 
 ## How it's tested
 
-The tester opens a window with random letters, colors and spaces, and looks at the pixels:
-
-- There are as many separate shapes as letters, and a "w" is wider than an "r".
-- The text starts in the top left corner and has the right height.
-- Every pixel is the background, the text color or a mix of the two.
-
-Then it makes the window smaller than the text.
+The tester opens a window with random letters, in random colors. It counts the letters and checks their
+size, color and place. Then it makes the window smaller than the text, and your app must not crash.

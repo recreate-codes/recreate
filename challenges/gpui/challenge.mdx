@@ -1,6 +1,6 @@
 ---
 title: Build your own GPUI
-summary: Rebuild the UI framework behind the Zed editor, starting with a counter you can click.
+summary: Rebuild the framework behind the Zed editor, starting with a counter you can click.
 difficulty: hard
 languages: [rust]
 system: GPUI
@@ -11,14 +11,13 @@ modules:
     summary: Open a window, draw text in it, and make a click change what it shows.
 ---
 
-[GPUI](https://github.com/zed-industries/gpui) is the Rust UI library behind the Zed editor. In this
-project you build that library, and you see it work from the first stage.
+[GPUI](https://github.com/zed-industries/gpui) is the Rust framework behind the Zed editor. In this
+project you build your own.
 
-You start with an app: a counter. It is an ordinary GPUI app, and it runs on the real `gpui` crate too.
-Your library can't run it yet. Stage by stage, it learns to: first a window opens, then the window gets a
-color, then text, and six stages later you click the window and the count goes up.
+You need an app to build it for, so you start with a small one: a counter. In the first stage you write
+one line, and a window opens. Every stage after that adds one thing you can see or click.
 
-After that, the app wants more than your library can do, and that's how the library grows. The app code
-you have by then stays as it is.
+When the counter works, the app wants more: buttons, a list, text you can type. Each time, your framework
+learns what the app needs, and nothing before that.
 
-<Callout>Every name and signature that an app uses is GPUI's own. What happens inside is simpler than in GPUI, and the pages say where. For example, your library first draws on the CPU, and GPUI always uses the GPU.</Callout>
+<Callout>The names and ideas are GPUI's own. The details are often simpler, and some of them change as your framework grows.</Callout>

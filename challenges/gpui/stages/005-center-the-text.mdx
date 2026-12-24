@@ -1,0 +1,46 @@
+---
+title: Put it in the middle
+order: 5
+module: A counter on the screen
+difficulty: easy
+slug: center-the-text
+---
+
+A counter in the corner looks lost. Move it to the middle, and keep it there when the window changes size.
+
+![A blue window with "Count: 0" in the middle](/gpui/middle.png)
+
+## The app
+
+```rust
+div()
+    .bg(rgb(0x1f6feb))
+    .text_color(rgb(0xffffff))
+    .justify_center()
+    .items_center()
+    .child("Count: 0")
+```
+
+You may know these two names from CSS. **`justify_center`** is the middle from left to right, and **`items_center`** is the
+middle from top to bottom.
+
+## What to do
+
+1. Give `Div` two fields of type `bool` and the two methods. Each method sets its field to `true`.
+2. When you draw, find out where the text starts. The space that's left is the window's width minus the text's
+   width, and half of it goes on the left side:
+
+   ```rust
+   let mut left = 0;
+   if div.justify_center {
+       left = (frame.width as i32 - line.width) / 2;
+   }
+   ```
+
+3. Do the same with the heights for `top`.
+4. Add `left` and `top` to every `x` and `y` you draw.
+
+## How it's tested
+
+The tester uses only `justify_center` first, and expects the text at the top, in the middle. Then it uses both. It also changes the
+size of the window.

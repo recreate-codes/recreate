@@ -1,4 +1,4 @@
-// Command tester checks a learner's GPUI library, stage by stage.
+// Command tester checks a learner's framework, stage by stage.
 //
 // It runs inside the learner's Docker container. The project folder is
 // mounted at /app (override with RECREATE_APP_DIR). RECREATE_STAGE says how
@@ -6,7 +6,7 @@
 // can't break earlier stages. Exit code 0 means every stage passed.
 //
 // The tester plays the user. It carries one small Rust app per stage in
-// checks/, compiles them against the learner's crate, and runs them on a
+// checks/, compiles them with the learner's framework, and runs them on a
 // virtual screen. Then it looks at the window's pixels and moves the mouse.
 //
 // RECREATE_ONLY=<n> runs just stage n, which is handy while writing a stage.
@@ -35,12 +35,15 @@ const modCounter = "A counter on the screen"
 
 // Each stage's app is checks/<slug>.rs.
 var stages = []stage{
-	{"show-a-window", "Open a window", modCounter, showAWindow},
+	{"open-a-window", "Open a window", modCounter, openAWindow},
 	{"fill-the-window", "Fill it with a color", modCounter, fillTheWindow},
 	{"draw-text", "Draw text", modCounter, drawText},
+	{"smooth-the-letters", "Smooth the letters", modCounter, smoothTheLetters},
 	{"center-the-text", "Put it in the middle", modCounter, centerTheText},
 	{"handle-a-click", "Handle a click", modCounter, handleAClick},
+	{"count-the-clicks", "Count the clicks", modCounter, countTheClicks},
 	{"redraw-on-notify", "Show the new count", modCounter, redrawOnNotify},
+	{"write-a-listener", "Make clicks easy to write", modCounter, writeAListener},
 }
 
 func stageNumber(name string, fallback int) int {
@@ -70,6 +73,7 @@ func main() {
 
 func test() error {
 	from, upTo := 1, stageNumber("RECREATE_STAGE", len(stages))
+	form := upTo
 	if n := stageNumber("RECREATE_ONLY", 0); n > 0 {
 		from, upTo = n, n
 	}
@@ -86,7 +90,7 @@ func test() error {
 		seed = n
 	}
 
-	apps, broken, err := buildApps(appDir, os.Getenv("RECREATE_REAL_GPUI"), from, upTo)
+	apps, broken, err := buildApps(appDir, os.Getenv("RECREATE_REAL_GPUI"), from, upTo, form)
 	if apps != nil {
 		defer apps.remove()
 	}

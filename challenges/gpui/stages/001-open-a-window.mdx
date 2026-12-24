@@ -1,0 +1,51 @@
+---
+title: Open a window
+order: 1
+module: A counter on the screen
+difficulty: easy
+slug: open-a-window
+---
+
+You're going to build a framework for apps with windows. Here is the first app that uses it, in
+`counter/main.rs`:
+
+```rust
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        cx.open_window();
+    });
+}
+```
+
+Start it with `cargo run`. Nothing happens, because `open_window` is empty. Your first job is to change that.
+
+![An empty black window](/gpui/window.png)
+
+## What to do
+
+Your framework is in the folder `app/`. Open `app/app.rs` and find `open_window`:
+
+```rust
+pub fn open_window(&mut self) {
+    // Stage 1: open a window here.
+}
+```
+
+Every operating system opens windows in its own way. That code is already written for you, in the folder `app/given/`.
+Call it:
+
+```rust
+native::open_window(|_window, _event| {});
+```
+
+It needs one import at the top of the file: `use crate::given::native;`.
+
+Now try `cargo run` again. There's your window. Close it, and the app ends.
+
+**What's in the closure?** Later, `native` calls it whenever something happens to your window. For now, you ignore that.
+
+<Callout>`cargo run` needs [Rust](https://rust-lang.org/tools/install) on your computer. `recreate test` doesn't: it runs your code in Docker.</Callout>
+
+## How it's tested
+
+The tester starts an app like this one and waits for a window. Then it closes the window, and the app has to end.

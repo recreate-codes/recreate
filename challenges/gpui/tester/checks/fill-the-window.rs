@@ -1,23 +1,21 @@
-use gpui::{App, Context, Window, WindowOptions, div, prelude::*, rgb};
-use gpui_platform::application;
+use gpui::{Div, Render, rgb}; //@2-6
+use gpui::{Context, Div, Render, rgb}; //@7+
+use gpui::{Context, IntoElement, Render, Window, prelude::*, rgb}; //@real
 
-use crate::support::env;
+use crate::support::{env, open, root};
 
 struct Wall {
     color: u32,
 }
 
 impl Render for Wall {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div().size_full().bg(rgb(self.color))
+    fn render(&mut self) -> Div { //@2-6
+    fn render(&mut self, _cx: &mut Context<Self>) -> Div { //@7+
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement { //@real
+        root().bg(rgb(self.color))
     }
 }
 
 pub fn run() {
-    application().run(|cx: &mut App| {
-        cx.open_window(WindowOptions::default(), |_window, cx| {
-            cx.new(|_cx| Wall { color: env("BG") })
-        })
-        .detach_and_log_err(cx);
-    });
+    open(Wall { color: env("BG") });
 }

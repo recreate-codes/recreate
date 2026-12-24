@@ -1,41 +1,39 @@
-use gpui::{App, Context, Window, WindowOptions, div, prelude::*, rgb};
-use gpui_platform::application;
+use gpui::{Div, Render, rgb}; //@2-6
+use gpui::{Context, Div, Render, rgb}; //@7+
+use gpui::{Context, IntoElement, Render, Window, prelude::*, rgb}; //@real
 
-use crate::support::{env, say};
+use crate::support::{env, open, root, say};
 
 struct Counter {
     count: usize,
-    notify_every: usize,
 }
 
 impl Render for Counter {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self) -> Div { //@2-6
+    fn render(&mut self, cx: &mut Context<Self>) -> Div { //@7+
+    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement { //@real
         say("render");
-        div()
-            .id("counter")
-            .size_full()
-            .flex()
-            .items_center()
+        let counter = cx.entity();
+        root()
             .justify_center()
+            .items_center()
             .bg(rgb(env("BG")))
             .text_color(rgb(env("FG")))
-            .text_3xl()
             .child(format!("Count: {}", self.count))
-            .on_click(cx.listener(|this, _event, _window, cx| {
-                this.count += 1;
-                say(format!("count is now {}", this.count));
-                if this.count % this.notify_every == 0 {
-                    cx.notify();
-                }
-            }))
+            .on_click(move || { //@8+
+                counter.update(|this, cx| { //@8+
+            .on_click(move |_event, _window, cx| { //@real
+                counter.update(cx, |this, cx| { //@real
+                    this.count += 1;
+                    say(format!("count is now {}", this.count));
+                    if this.count % env::<usize>("NOTIFY_EVERY") == 0 {
+                        cx.notify();
+                    }
+                })
+            })
     }
 }
 
 pub fn run() {
-    application().run(|cx: &mut App| {
-        cx.open_window(WindowOptions::default(), |_window, cx| {
-            cx.new(|_cx| Counter { count: env("COUNT"), notify_every: env("NOTIFY_EVERY") })
-        })
-        .detach_and_log_err(cx);
-    });
+    open(Counter { count: env("COUNT") });
 }

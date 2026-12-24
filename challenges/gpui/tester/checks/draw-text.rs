@@ -1,28 +1,24 @@
-use gpui::{App, Context, Window, WindowOptions, div, prelude::*, rgb};
-use gpui_platform::application;
+use gpui::{Div, Render, rgb}; //@2-6
+use gpui::{Context, Div, Render, rgb}; //@7+
+use gpui::{Context, IntoElement, Render, Window, prelude::*, rgb}; //@real
 
-use crate::support::env;
+use crate::support::{env, open, root};
 
 struct Label {
     text: String,
 }
 
 impl Render for Label {
-    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
+    fn render(&mut self) -> Div { //@2-6
+    fn render(&mut self, _cx: &mut Context<Self>) -> Div { //@7+
+    fn render(&mut self, _window: &mut Window, _cx: &mut Context<Self>) -> impl IntoElement { //@real
+        root()
             .bg(rgb(env("BG")))
             .text_color(rgb(env("FG")))
-            .text_3xl()
             .child(self.text.clone())
     }
 }
 
 pub fn run() {
-    application().run(|cx: &mut App| {
-        cx.open_window(WindowOptions::default(), |_window, cx| {
-            cx.new(|_cx| Label { text: env("TEXT") })
-        })
-        .detach_and_log_err(cx);
-    });
+    open(Label { text: env("TEXT") });
 }

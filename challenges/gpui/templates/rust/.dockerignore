@@ -2,5 +2,3 @@
 *
 !Cargo.toml
 !Cargo.lock
-!counter/Cargo.toml
-!gpui_platform/Cargo.toml

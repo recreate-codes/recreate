@@ -8,13 +8,10 @@ import (
 	"time"
 )
 
-func showAWindow(r *run) error {
+func openAWindow(r *run) error {
 	r.logf("> start an app that opens a window")
 	if err := r.start(); err != nil {
 		return err
-	}
-	if r.app.next("the app started", reactTime) == "" {
-		return errors.New("a window opened, but `run` never called the closure")
 	}
 	r.logf("< a window opened")
 	if r.app.ended() {
@@ -30,16 +27,13 @@ func showAWindow(r *run) error {
 	if code := r.app.cmd.ProcessState.ExitCode(); code != 0 {
 		return errors.New("the app should end normally when its window closes, but it failed" + r.app.how())
 	}
-	if n := r.app.count("the app started"); n != 1 {
-		return fmt.Errorf("`run` should call the closure once, but called it %d times", n)
-	}
 	r.logf("< the app ended")
 	return nil
 }
 
 func fillTheWindow(r *run) error {
 	background, _ := r.colors()
-	r.logf("> div().size_full().bg(rgb(0x%06x))", uint32(background))
+	r.logf("> div().bg(rgb(0x%06x))", uint32(background))
 	if err := r.start(env("BG", background)); err != nil {
 		return err
 	}
@@ -61,18 +55,11 @@ func fillTheWindow(r *run) error {
 }
 
 func drawText(r *run) error {
-	// A narrow and a wide letter first, and then random ones.
-	letters := []string{"r", "w"}
-	for range 2 + r.rand.Intn(5) {
-		letters = append(letters, r.letter())
-	}
-	background, foreground := r.colors()
-	text := strings.Join(letters, " ")
-	r.logf("> div().size_full().bg(rgb(0x%06x)).text_color(rgb(0x%06x)).text_3xl().child(%q)",
-		uint32(background), uint32(foreground), text)
-	if err := r.start(env("BG", background), env("FG", foreground), "TEXT="+text); err != nil {
+	text, background, foreground, err := r.label()
+	if err != nil {
 		return err
 	}
+	letters := strings.Split(text, " ")
 	p, err := r.see(reactTime, func(p *picture) error {
 		if err := onBackground(p, background); err != nil {
 			return err
@@ -94,7 +81,7 @@ func drawText(r *run) error {
 			return fmt.Errorf("expected the text in the top left corner, but it starts at x %d, y %d", ink.Min.X, ink.Min.Y)
 		}
 		if h := ink.Dy(); h < 11 || h > 30 {
-			return fmt.Errorf("expected text of 30 pixels, whose small letters are about 16 pixels high, but these are %d", h)
+			return fmt.Errorf("expected text of size 30, whose small letters are about 16 pixels high, but these are %d", h)
 		}
 		return nil
 	})
@@ -114,6 +101,55 @@ func drawText(r *run) error {
 	return nil
 }
 
+func smoothTheLetters(r *run) error {
+	_, background, foreground, err := r.label()
+	if err != nil {
+		return err
+	}
+	_, err = r.see(reactTime, func(p *picture) error {
+		if err := onBackground(p, background); err != nil {
+			return err
+		}
+		if err := between(p, background, foreground); err != nil {
+			return err
+		}
+		mixed, solid := 0, 0
+		for _, c := range p.pixels {
+			switch {
+			case c.near(foreground, 8):
+				solid++
+			case !c.near(background, 8):
+				mixed++
+			}
+		}
+		if mixed*4 < solid {
+			return fmt.Errorf("expected many pixels at the edges of the letters to mix the two colors, but there are %d, next to %d in the text color",
+				mixed, solid)
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	r.logf("< the edges mix %v and %v", background, foreground)
+	return nil
+}
+
+// label starts an app that shows random letters with spaces between them.
+func (r *run) label() (text string, background, foreground rgb, err error) {
+	// A narrow and a wide letter first, and then random ones.
+	letters := []string{"r", "w"}
+	for range 2 + r.rand.Intn(5) {
+		letters = append(letters, r.letter())
+	}
+	background, foreground = r.colors()
+	text = strings.Join(letters, " ")
+	r.logf("> div().bg(rgb(0x%06x)).text_color(rgb(0x%06x)).child(%q)",
+		uint32(background), uint32(foreground), text)
+	err = r.start(env("BG", background), env("FG", foreground), "TEXT="+text)
+	return text, background, foreground, err
+}
+
 func centerTheText(r *run) error {
 	background, foreground := r.colors()
 	text := r.letter() + r.letter() + r.letter() + r.letter()
@@ -122,7 +158,7 @@ func centerTheText(r *run) error {
 		if itemsCenter {
 			more = ".items_center()"
 		}
-		r.logf("> div().size_full().flex().justify_center()%s ... .child(%q)", more, text)
+		r.logf("> div().justify_center()%s ... .child(%q)", more, text)
 		return r.start(env("BG", background), env("FG", foreground), "TEXT="+text,
 			fmt.Sprintf("ITEMS_CENTER=%t", itemsCenter))
 	}
@@ -174,6 +210,32 @@ func centerTheText(r *run) error {
 
 func handleAClick(r *run) error {
 	background, foreground := r.colors()
+	r.logf("> div().child(\"Click me\").on_click(...)")
+	if err := r.start(env("BG", background), env("FG", foreground)); err != nil {
+		return err
+	}
+	if err := r.shown(background); err != nil {
+		return err
+	}
+	if line := r.app.next("clicked", quietTime); line != "" {
+		return errors.New("the listener was called before anyone clicked")
+	}
+	for range 2 + r.rand.Intn(3) {
+		r.logf("> click")
+		r.click(leftButton)
+		if r.app.next("clicked", reactTime) == "" {
+			return r.notCalled()
+		}
+		if r.app.next("clicked", quietTime) != "" {
+			return errors.New("one click called the listener twice")
+		}
+		r.logf("< the listener was called")
+	}
+	return nil
+}
+
+func countTheClicks(r *run) error {
+	background, foreground := r.colors()
 	count := 2 + r.rand.Intn(50)
 	r.logf("> start a counter at %d", count)
 	if err := r.start(env("BG", background), env("FG", foreground), fmt.Sprintf("COUNT=%d", count)); err != nil {
@@ -190,82 +252,18 @@ func handleAClick(r *run) error {
 			return err
 		}
 	}
-	quiet := func(what string) error {
-		if line := r.app.next("count", quietTime); line != "" {
-			return fmt.Errorf("%s isn't a click, but the listener was called: %s", what, line)
-		}
-		r.logf("< nothing, as it should be")
-		return nil
-	}
-	r.logf("> click with the right button")
-	r.click(rightButton)
-	if err := quiet("the right button"); err != nil {
-		return err
-	}
-	r.logf("> press the left button, but don't let go")
-	r.screen.press(leftButton)
-	if err := quiet("a press without a release"); err != nil {
-		r.screen.release(leftButton)
-		return err
-	}
-	count++
-	r.logf("> let go")
-	r.screen.release(leftButton)
-	return r.counted(count)
+	return nil
 }
 
 func redrawOnNotify(r *run) error {
-	background, foreground := r.colors()
-	start := func(count, notifyEvery int) error {
-		if err := r.start(env("BG", background), env("FG", foreground), fmt.Sprintf("COUNT=%d", count),
-			fmt.Sprintf("NOTIFY_EVERY=%d", notifyEvery)); err != nil {
-			return err
-		}
-		return r.shown(background)
-	}
-	// What a counter looks like that starts at this number.
-	pictureOf := func(count int) (*picture, error) {
-		if err := start(count, 1); err != nil {
-			return nil, err
-		}
-		return r.see(reactTime, func(p *picture) error { return onBackground(p, background) })
-	}
-	first := 2*r.rand.Intn(20) + 2
-	want := map[int]*picture{}
-	for _, count := range []int{first, first + 1, first + 2} {
-		p, err := pictureOf(count)
-		if err != nil {
-			return err
-		}
-		want[count] = p
-	}
-	if want[first].equal(want[first+1]) {
-		return fmt.Errorf("a counter at %d looks the same as one at %d", first, first+1)
-	}
-	shows := func(count int) func(*picture) error {
-		return func(p *picture) error {
-			if !p.equal(want[count]) {
-				return fmt.Errorf("expected the window to show \"Count: %d\", like an app that starts at %d", count, count)
-			}
-			return nil
-		}
-	}
-
-	r.logf("> start a counter at %d", first)
-	if err := start(first, 1); err != nil {
+	c, err := r.counter()
+	if err != nil {
 		return err
 	}
-	for i := 1; i <= 2; i++ {
-		r.logf("> click")
-		r.click(leftButton)
-		if err := r.counted(first + i); err != nil {
-			return err
-		}
-		if _, err := r.see(reactTime, shows(first+i)); err != nil {
-			return err
-		}
-		r.logf("< the window shows \"Count: %d\"", first+i)
+	if err := c.clicksShow(); err != nil {
+		return err
 	}
+	first := c.first
 	r.logf("> do nothing for a moment")
 	before := r.app.count("render")
 	pause()
@@ -279,7 +277,7 @@ func redrawOnNotify(r *run) error {
 		return nil
 	}
 	r.logf("> start a counter at %d that calls notify() only when the count is even", first)
-	if err := start(first, 2); err != nil {
+	if err := c.start(first, 2); err != nil {
 		return err
 	}
 	r.logf("> click")
@@ -288,7 +286,7 @@ func redrawOnNotify(r *run) error {
 		return err
 	}
 	pause()
-	if _, err := r.see(0, shows(first)); err != nil {
+	if _, err := r.see(0, c.shows(first)); err != nil {
 		return fmt.Errorf("nobody called notify(), so the window should still show \"Count: %d\"", first)
 	}
 	r.logf("< the window still shows \"Count: %d\"", first)
@@ -297,10 +295,83 @@ func redrawOnNotify(r *run) error {
 	if err := r.counted(first + 2); err != nil {
 		return err
 	}
-	if _, err := r.see(reactTime, shows(first+2)); err != nil {
+	if _, err := r.see(reactTime, c.shows(first+2)); err != nil {
 		return err
 	}
 	r.logf("< the window shows \"Count: %d\"", first+2)
+	return nil
+}
+
+func writeAListener(r *run) error {
+	c, err := r.counter()
+	if err != nil {
+		return err
+	}
+	return c.clicksShow()
+}
+
+// counter is a counter app, and what it should look like at three numbers.
+type counter struct {
+	*run
+	background, foreground rgb
+	first                  int // an even number
+	pictures               map[int]*picture
+}
+
+// counter opens the app at three numbers in a row, to learn what they look like.
+func (r *run) counter() (*counter, error) {
+	c := &counter{run: r, first: 2*r.rand.Intn(20) + 2, pictures: map[int]*picture{}}
+	c.background, c.foreground = r.colors()
+	for i := range 3 {
+		if err := c.start(c.first+i, 1); err != nil {
+			return nil, err
+		}
+		p, err := r.see(reactTime, func(p *picture) error { return onBackground(p, c.background) })
+		if err != nil {
+			return nil, err
+		}
+		c.pictures[c.first+i] = p
+	}
+	if c.pictures[c.first].equal(c.pictures[c.first+1]) {
+		return nil, fmt.Errorf("a counter at %d looks the same as one at %d", c.first, c.first+1)
+	}
+	return c, nil
+}
+
+func (c *counter) start(count, notifyEvery int) error {
+	if err := c.run.start(env("BG", c.background), env("FG", c.foreground), fmt.Sprintf("COUNT=%d", count),
+		fmt.Sprintf("NOTIFY_EVERY=%d", notifyEvery)); err != nil {
+		return err
+	}
+	return c.shown(c.background)
+}
+
+func (c *counter) shows(count int) func(*picture) error {
+	return func(p *picture) error {
+		if !p.equal(c.pictures[count]) {
+			return fmt.Errorf("expected the window to show \"Count: %d\", like an app that starts at %d", count, count)
+		}
+		return nil
+	}
+}
+
+// clicksShow clicks twice, and expects to see each new number.
+func (c *counter) clicksShow() error {
+	c.logf("> start a counter at %d", c.first)
+	if err := c.start(c.first, 1); err != nil {
+		return err
+	}
+	for i := 1; i <= 2; i++ {
+		c.logf("> click")
+		c.click(leftButton)
+		if err := c.counted(c.first + i); err != nil {
+			return err
+		}
+		if _, err := c.see(reactTime, c.shows(c.first+i)); err != nil {
+			return err
+		}
+		c.logf("< the window shows \"Count: %d\"", c.first+i)
+	}
 	return nil
 }
 
@@ -348,13 +419,17 @@ func (r *run) counted(count int) error {
 		r.logf("< %s", line)
 		return nil
 	case "":
-		if r.app.ended() {
-			return errors.New("the app ended" + r.app.how())
-		}
-		return errors.New("the listener passed to on_click wasn't called")
+		return r.notCalled()
 	default:
 		return fmt.Errorf("expected %q, but the listener said %q", want, line)
 	}
+}
+
+func (r *run) notCalled() error {
+	if r.app.ended() {
+		return errors.New("the app ended" + r.app.how())
+	}
+	return errors.New("the listener passed to on_click wasn't called")
 }
 
 func env(name string, c rgb) string { return fmt.Sprintf("%s=%d", name, uint32(c)) }

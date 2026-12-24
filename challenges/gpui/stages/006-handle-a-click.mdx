@@ -1,0 +1,54 @@
+---
+title: Handle a click
+order: 6
+module: A counter on the screen
+difficulty: easy
+slug: handle-a-click
+---
+
+So far, your window is a poster. In this stage it starts to listen: click it, and your terminal says `clicked`.
+
+## The app
+
+Add one line to the box:
+
+```rust
+.child("Count: 0")
+.on_click(|| println!("clicked"))
+```
+
+The app gives you a closure, and you call it later, when the click comes.
+
+## What to do
+
+In `app/element.rs`, let the box keep the closure:
+
+```rust
+pub(crate) on_click: Option<Box<dyn Fn()>>,
+
+pub fn on_click(self, listener: impl Fn() + 'static) -> Self;
+```
+
+Each closure has its own type in Rust. `Box<dyn Fn()>` is a type for all of them: "something I can call".
+
+Then call it. You already get an `Event::Click` for each click, in `app/app.rs`. But which box was clicked? The one that's
+on the screen, so remember it when you draw:
+
+```rust
+let mut shown = div(); // before native::open_window
+
+Event::Draw(frame) => {
+    shown = view.render();
+    // draw `shown`
+}
+Event::Click => {
+    // call the on_click of `shown`, if it has one
+}
+```
+
+You can get at it with `if let Some(on_click) = &shown.on_click`.
+
+## How it's tested
+
+The tester clicks in the window a few times. Your framework has to call the closure once for each click, and
+never without one.

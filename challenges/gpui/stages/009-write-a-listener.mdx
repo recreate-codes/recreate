@@ -1,0 +1,57 @@
+---
+title: Make clicks easy to write
+order: 9
+module: A counter on the screen
+difficulty: easy
+slug: write-a-listener
+---
+
+Your counter works. Now look at what the app has to write for one click:
+
+```rust
+let counter = cx.entity();
+// ...
+.on_click(move || {
+    counter.update(|this, cx| {
+        this.count += 1;
+        cx.notify();
+    });
+})
+```
+
+Only two of these lines are about counting. The rest is the same for every click in every app, and that's a job for a
+framework.
+
+## The app
+
+```rust
+.on_click(cx.listener(|this, cx| {
+    this.count += 1;
+    cx.notify();
+}))
+```
+
+The line with `cx.entity()` can go too.
+
+## What to do
+
+`listener` takes the app's closure and returns a new one, which does what you wrote by hand before:
+
+```rust
+impl<T: 'static> Context<T> {
+    pub fn listener(&self, f: impl Fn(&mut T, &mut Context<T>) + 'static) -> impl Fn() + 'static;
+}
+```
+
+Get the entity, then return a `move ||` closure that calls `update` with `&f`. That's two lines.
+
+`'static` says that the closure doesn't borrow anything that could be gone when the click comes.
+
+## How it's tested
+
+The tester clicks a counter that uses `cx.listener`, and expects to see each new number.
+
+## What you have now
+
+An app that you can read in one look, and a framework that opens its window, draws it, listens to it and keeps it up to date. You
+wrote `div`, `Render`, `Entity`, `Context`, `notify` and `listener`, and apps for the real GPUI are made of the same parts.

@@ -1,0 +1,67 @@
+---
+title: Show the new count
+order: 8
+module: A counter on the screen
+difficulty: easy
+slug: redraw-on-notify
+---
+
+Click three times: your terminal says 3, and your window says "Count: 0". Now change the size of the window, and suddenly it
+says 3 too.
+
+The count was right all along. The window just didn't know that it needed a new picture.
+
+## The app
+
+So the counter says it. Add one line to the click:
+
+```rust
+counter.update(|this, cx| {
+    this.count += 1;
+    cx.notify();
+});
+```
+
+**`cx.notify()`** means "I changed". Only the app knows that. Your framework could draw all the time to be safe, but
+then a counter that nobody touches would drain your battery.
+
+## What to do
+
+An entity needs a note that says "I changed", and every clone has to see the same note. An `Rc` shares it again, and `Cell` is a
+small `RefCell` for simple values:
+
+```rust
+pub struct Entity<T> {
+    value: Rc<RefCell<T>>,
+    pub(crate) changed: Rc<Cell<bool>>,
+}
+```
+
+1. Start it as `false`, and copy the `Rc` in `clone`.
+2. Write `notify`, which sets it to `true`:
+
+   ```rust
+   impl<T> Context<T> {
+       pub fn notify(&mut self);
+   }
+   ```
+
+3. In `open_window`, look at the note after each event. The first argument of the closure is the window, and it can ask for a
+   new picture:
+
+   ```rust
+   if view.changed.take() {
+       window.request_redraw();
+   }
+   ```
+
+   `take` reads the note and sets it back to `false`.
+
+Run it, and click. **Your counter works.**
+
+## How it's tested
+
+The tester clicks and looks at the window. After each click, it has to look like a counter that started one higher. When nothing
+happens, your framework must not draw. And a click without `notify` must not change the picture.
+
+<Callout>Real GPUI draws after such a click too, because a button may look different while you press it.</Callout>

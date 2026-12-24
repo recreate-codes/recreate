@@ -1,0 +1,113 @@
+---
+title: Count the clicks
+order: 7
+module: A counter on the screen
+difficulty: medium
+slug: count-the-clicks
+---
+
+A counter has to count. Give it a number, and try the obvious thing:
+
+```rust
+struct Counter {
+    count: usize,
+}
+
+.on_click(|| self.count += 1) // Rust doesn't allow this
+```
+
+Rust is right to complain. `self` is only lent to `render`, and `render` is over long before anyone clicks. The window
+has the counter, and now the closure needs it too. **They have to share it.**
+
+## Sharing a value
+
+You need a value with two owners. In GPUI, that's an **`Entity`**. A clone of an entity isn't a second counter. It's a second
+way to the same one:
+
+```rust
+let counter = cx.new(Counter { count: 0 }); // an Entity<Counter>
+let same_counter = counter.clone();
+
+same_counter.update(|this, _cx| this.count += 1); // `counter` has it too
+```
+
+`update` lends you the value, as `this`, for as long as the closure runs.
+
+## The app
+
+```rust
+impl Render for Counter {
+    fn render(&mut self, cx: &mut Context<Self>) -> Div {
+        let counter = cx.entity();
+        div()
+            // the colors and the middle, as before
+            .child(format!("Count: {}", self.count))
+            .on_click(move || {
+                counter.update(|this, _cx| {
+                    this.count += 1;
+                    println!("count is now {}", this.count);
+                });
+            })
+    }
+}
+```
+
+`render` gets something new: a **`Context`**. It answers one question, "which entity am I?", with `cx.entity()`. The click takes
+that entity along.
+
+In `main`, make the entity first. Add `Context` to the imports.
+
+```rust
+let counter = cx.new(Counter { count: 0 });
+cx.open_window(counter);
+```
+
+## What to do
+
+Rust has two tools that make an `Entity` easy. `Rc` lets a value have many owners, and `RefCell` lets you change it anyway.
+Make a file `app/entity.rs`, and add it to `app/lib.rs` as you did with `element`:
+
+```rust
+use std::{cell::RefCell, rc::Rc};
+
+use crate::App;
+
+pub struct Entity<T> {
+    value: Rc<RefCell<T>>,
+}
+
+pub struct Context<T> {
+    entity: Entity<T>,
+}
+```
+
+1. Write what the app calls:
+
+   ```rust
+   impl App {
+       pub fn new<T>(&mut self, value: T) -> Entity<T>;
+   }
+   impl<T> Entity<T> {
+       pub fn update<R>(&self, f: impl FnOnce(&mut T, &mut Context<T>) -> R) -> R;
+   }
+   impl<T> Clone for Entity<T> {
+       fn clone(&self) -> Self;    // clone the Rc
+   }
+   impl<T> Context<T> {
+       pub fn entity(&self) -> Entity<T>;
+   }
+   ```
+
+   `update` makes a `Context` with a clone of itself. Then it calls `f` with `&mut self.value.borrow_mut()` and that context, and
+   returns what `f` returns.
+
+2. In `app/element.rs`, `render` gets its context: `pub trait Render: Sized`, with
+   `fn render(&mut self, cx: &mut Context<Self>) -> Div;`.
+3. In `app/app.rs`, `open_window` takes a `view: Entity<impl Render>`. Get the box with
+   `view.update(|view, cx| view.render(cx))`.
+
+Your terminal counts now. The window still says "Count: 0", and that's the next stage.
+
+## How it's tested
+
+The tester starts a counter at a random number and clicks a few times. After each click, the app has to say the next number.

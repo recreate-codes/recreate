@@ -2,97 +2,100 @@
 title: Fill it with a color
 order: 2
 module: A counter on the screen
-difficulty: medium
+difficulty: easy
 slug: fill-the-window
 ---
 
-The window is open, and nobody has said what's in it. In `counter/main.rs`, uncomment the line for stage 2
-and the import of `rgb`:
+A black window is a start. Now let the app say what's in it.
+
+![A blue window](/gpui/color.png)
+
+## The app
+
+Change `counter/main.rs` to this:
 
 ```rust
+use gpui::{App, Application, Div, Render, div, rgb};
+
+struct Counter {}
+
 impl Render for Counter {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        div()
-            .size_full()
-            .bg(rgb(0x1f6feb))
+    fn render(&mut self) -> Div {
+        div().bg(rgb(0x1f6feb))
     }
+}
+
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        cx.open_window(Counter {});
+    });
 }
 ```
 
-At the end of this stage, your window is blue.
+Read it from the inside out:
 
-## A view describes, the window draws
+- **`div()`** makes a box, and `.bg(...)` gives it a background color.
+- **`render`** returns that box. It means: "this is what I look like".
+- **`Counter`** is a **view**: something that a window can show.
 
-`Counter` is a **view**: a type with a `render` method, which returns what the window should show. It
-doesn't draw anything. It returns a `Div`, a box with a background, and that's only a value. Your library reads
-the value and does the drawing.
-
-You can see why that's useful: the app says "a blue box", and never how to make pixels blue.
-
-Between the two is an **entity**. Your app creates its view with `cx.new(|_cx| Counter { count: 0 })`, and
-gets an `Entity<Counter>`. Look at `entity.rs`: for now that's a shared pointer to the counter. The window
-keeps one, so it can ask the view again whenever it needs to. `update` lends you the value inside:
-
-```rust
-let view: Entity<Counter> = build_root_view(&mut window, cx);
-let div = view.update(cx, |view, cx| view.render(window, cx).into_element());
-```
-
-The `cx` that `render` gets is a `Context<Counter>`: the app, plus which entity this is about. `update` makes
-it for you. You need that second part in stage 5.
-
-## From a value to pixels
-
-The crate [`softbuffer`](https://docs.rs/softbuffer/0.4.8/softbuffer/) puts an array of pixels in a window.
-Each pixel is a `u32`, written `0x00rrggbb`: two hex digits each for red, green and blue.
-
-```rust
-let context = softbuffer::Context::new(native.clone()).unwrap(); // native: Rc<winit::window::Window>
-let mut surface = softbuffer::Surface::new(&context, native.clone()).unwrap();
-
-surface.resize(width, height).unwrap(); // NonZeroU32, before every drawing
-let mut pixels = surface.buffer_mut().unwrap();
-pixels.fill(0x001f6feb);
-pixels.present().unwrap();
-```
+The app never draws. It only describes, and your framework does the rest.
 
 ## What to do
 
-1. Add a color and what the app uses to make one. A new file `color.rs` is a good place. Add it to `lib.rs`.
+Make a new file `app/element.rs`, for the things an app describes:
 
-   ```rust
-   pub struct Rgba { pub r: f32, pub g: f32, pub b: f32, pub a: f32 } // each from 0 to 1
+```rust
+pub trait Render {
+    fn render(&mut self) -> Div;
+}
 
-   pub fn rgb(hex: u32) -> Rgba;
-   ```
+#[derive(Default)]
+pub struct Div {
+    pub(crate) background: Rgba,
+}
 
-2. Give `Div` a background, and these methods. Each takes the `Div` and returns it, so an app can chain them:
+#[derive(Clone, Copy, Default)]
+pub struct Rgba(pub(crate) u32);
+```
 
-   ```rust
-   impl Div {
-       pub fn size_full(self) -> Self;
-       pub fn bg(self, color: Rgba) -> Self;
-   }
-   ```
+Then write these three:
 
-   `size_full` means "as big as what I'm in". Your only box always fills the window, so it has nothing to do
-   yet.
+```rust
+pub fn div() -> Div;            // a box without a color
+pub fn rgb(hex: u32) -> Rgba;   // the color with this number
 
-3. In the window, call `build_root_view` and keep a way to render the view. The window doesn't know the type
-   `V`, but a closure can hide it:
+impl Div {
+    pub fn bg(self, color: Rgba) -> Self;
+}
+```
 
-   ```rust
-   type RenderView = Rc<dyn Fn(&mut Window, &mut App) -> Div>;
-   ```
+`bg` takes the box, changes it and gives it back. That's why the app can write `div().bg(...)` in one go.
 
-4. winit sends `WindowEvent::RedrawRequested` when it's time to draw. Render the view, fill the pixels, and
-   present them.
-5. On `WindowEvent::Resized`, ask for a drawing with the winit window's `request_redraw()`. Ask for the size each
-   time you draw. It can be 0 when a window is minimized.
+Add the file to `app/lib.rs`:
 
-<Callout>This is the one part that GPUI does completely differently: it draws on the GPU. An array of pixels gets you a first picture with much less code. You'll replace it in a later module, and no app will notice.</Callout>
+```rust
+mod element;
+pub use element::*;
+```
+
+Last, draw it. `open_window` gets a view now, and the closure gets an `Event`:
+
+```rust
+pub fn open_window(&mut self, mut view: impl Render) {
+    native::open_window(|_window, event| match event {
+        Event::Draw(frame) => {
+            // Render the view, and put its color in all of frame.pixels.
+        }
+        Event::Click => {}
+    });
+}
+```
+
+- `Event::Draw` means "I need a picture". `frame.pixels` is that picture: a list of numbers, one for each pixel. A list
+  has a method `fill`.
+- Import what you use: `use crate::Render;` and `use crate::given::native::{self, Event};`.
 
 ## How it's tested
 
-The tester opens a window with a random color, reads its pixels, and expects that color in every one of them.
-Then it makes the window bigger, then smaller, and looks again.
+The tester opens a window with a random color and looks at every pixel. Then it makes the window bigger and
+smaller, and looks again.

@@ -1,0 +1,42 @@
+---
+title: Smooth the letters
+order: 4
+module: A counter on the screen
+difficulty: easy
+slug: smooth-the-letters
+---
+
+Look closely at your text. The letters have steps in them, like stairs. Here they are four times as big, before this stage
+and after it:
+
+![Letters with rough edges, next to letters with smooth edges](/gpui/smooth.png)
+
+The app stays as it is. You only change how your framework draws.
+
+## The trick
+
+The edge of a letter often goes right through a pixel. Until now you decided "in" or "out". But `covered` knows better: it
+says **how much** of the pixel is inside.
+
+So mix. If a white letter covers a quarter of a blue pixel, make that pixel one quarter white and three quarters
+blue. Your eye sees a smooth edge.
+
+## What to do
+
+Write a function that mixes two colors, and use it for every pixel that `font.draw` gives you:
+
+```rust
+/// `covered` 0 gives `under`, and 255 gives `over`.
+fn mix(under: u32, over: u32, covered: u32) -> u32;
+```
+
+A color is three numbers in one: `0x1f6feb` is `1f` red, `6f` green and `eb` blue. Mix each of them on its own.
+
+- To get one out: `(color >> shift) & 0xff`, with 16 as the `shift` for red, 8 for green and 0 for blue.
+- To mix it: `(under * (255 - covered) + over * covered) / 255`.
+- To put it back: `mixed << shift`. Combine the three with `|`.
+
+## How it's tested
+
+The tester looks at the edges of random letters. There have to be pixels between the two colors, and no pixel may have a
+color that isn't a mix of them.
