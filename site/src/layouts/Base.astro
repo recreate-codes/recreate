@@ -7,8 +7,10 @@ import "@fontsource/jetbrains-mono/600.css";
 import "../styles.css";
 import Mark from "../components/Mark.astro";
 import Account from "../components/Account.astro";
+import Footer from "../components/Footer.astro";
 // app: the catalog, project and stage pages, which get a header with no menu.
-// full: the header spans the window, for pages with a sidebar.
+// full: for pages with a sidebar. The header spans the window, and the page puts
+// the footer beside the sidebar itself: below it, it would push the sidebar up.
 const { title, description, wide = false, app = false, full = false } = Astro.props;
 const desc = description ?? "Rebuild the software you rely on, from an empty file, in your own language. Free, and tested on your own machine.";
 ---
@@ -46,11 +48,6 @@ const desc = description ?? "Rebuild the software you rely on, from an empty fil
       <button type="button" class="link-btn" data-fix-card>Update your card</button>
     </div>
     {wide ? <slot /> : <main><slot /></main>}
-    <footer class="foot">
-      <div class="wrap foot-inner">
-        <span>re:Create · Build real systems from scratch.</span>
-        <span class="foot-links"><a href="/catalog">Catalog</a><a href="/#how">How it works</a><a href="/#pricing">Pricing</a><a href="/#faq">FAQ</a></span>
-      </div>
-    </footer>
+    {!full && <Footer />}
   </body>
 </html>

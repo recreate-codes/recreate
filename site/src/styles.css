@@ -376,7 +376,8 @@ button.btn-ghost { background: none; border: 1px solid var(--line-2); }
 .top-full { max-width: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .stage-layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); }
-.stage-main { width: 100%; box-sizing: border-box; padding-left: 32px; padding-right: 32px; max-width: 1120px; }
+.stage-col { display: flex; flex-direction: column; min-width: 0; min-height: calc(100vh - 73px); }
+.stage-main { flex: 1; width: 100%; box-sizing: border-box; padding-left: 32px; padding-right: 32px; max-width: 1120px; }
 .stage-side { position: sticky; top: 73px; height: calc(100vh - 73px); display: flex; flex-direction: column; box-sizing: border-box;
               border-right: 1px solid var(--line); background: var(--bg-2); }
 .side-head { padding: 20px 20px 16px; border-bottom: 1px solid var(--line); }
@@ -399,6 +400,7 @@ button.btn-ghost { background: none; border: 1px solid var(--line-2); }
 .side-nav .is-current .side-dot { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 .side-nav .is-current { color: var(--accent-2); }
 .side-name { min-width: 0; }
+.stage-col .foot-inner { max-width: 1120px; box-sizing: border-box; padding: 0 32px; }
 .side-collapse { flex: none; display: flex; align-items: center; gap: 10px; padding: 14px 24px; font: inherit; font-size: 14px; font-weight: 500; color: var(--soft);
                  background: none; border: 0; border-top: 1px solid var(--line); cursor: pointer; }
 .side-collapse:hover { background: var(--hover); color: var(--fg); }
@@ -427,6 +429,8 @@ button.btn-ghost { background: none; border: 1px solid var(--line-2); }
 @media (max-width: 960px) {
   .stage-layout { display: block; }
   .stage-main { padding-left: 20px; padding-right: 20px; }
+  .stage-col { min-height: 0; }
+  .stage-col .foot-inner { padding: 0 20px; }
   .stage-side { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
   .side-head { padding: 14px 20px; border-bottom: 0; }
   .side-toggle { display: flex; justify-content: space-between; width: 100%; margin-top: 12px; padding: 10px 14px; font: inherit; font-size: 14px; color: var(--fg);

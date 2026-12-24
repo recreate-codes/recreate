@@ -3,6 +3,7 @@ import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import Callout from "../../components/Callout.astro";
 import Hint from "../../components/Hint.astro";
+import Footer from "../../components/Footer.astro";
 import StageNav from "../../components/StageNav.astro";
 import { getProjects, cap } from "../../lib/projects";
 
@@ -23,36 +24,39 @@ const { Content } = await render(entry);
 <Base title={entry.data.title} wide app full>
   <div class="stage-layout">
     <StageNav project={project} slug={entry.data.slug} />
-    <main class="stage-main">
-    <div class="crumb">
-      <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{system ?? title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
-    </div>
-    <h1>{entry.data.title}</h1>
-    <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{cap(entry.data.difficulty)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
-    <div class="tabs" role="tablist" aria-label="Stage">
-      <button type="button" role="tab" id="tab-instructions" aria-controls="panel-instructions" aria-selected="true" data-tab="instructions">Instructions</button>
-      <button type="button" role="tab" id="tab-editorial" aria-controls="panel-editorial" aria-selected="false" tabindex="-1" data-tab="editorial">Editorial <span class="pro-badge">PRO</span></button>
-      <button type="button" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1" data-tab="video">Video <span class="tab-long">solution</span> <span class="pro-badge">PRO</span></button>
-    </div>
-    <div role="tabpanel" id="panel-instructions" aria-labelledby="tab-instructions" data-panel="instructions">
-      <Content components={{ Callout, Hint }} />
-    </div>
-    {["editorial", "video"].map((kind) => (
-      <div role="tabpanel" id={`panel-${kind}`} aria-labelledby={`tab-${kind}`} data-panel={kind} hidden>
-        <p class="muted" data-sol-note>Loading…</p>
-        <div class={kind === "video" ? "solution-video" : "solution-body"} data-sol-content hidden></div>
-        <div class="solution-lock" data-sol-lock hidden>
-          <p class="solution-teaser" data-sol-teaser hidden></p>
-          <p>{kind === "video" ? "Watch this stage being solved, step by step." : "A written walkthrough of this stage, step by step."}</p>
-          <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
-        </div>
+    <div class="stage-col">
+      <main class="stage-main">
+      <div class="crumb">
+        <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{system ?? title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
       </div>
-    ))}
-    <nav class="pager">
-      {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
-      {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
-    </nav>
-    </main>
+      <h1>{entry.data.title}</h1>
+      <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{cap(entry.data.difficulty)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
+      <div class="tabs" role="tablist" aria-label="Stage">
+        <button type="button" role="tab" id="tab-instructions" aria-controls="panel-instructions" aria-selected="true" data-tab="instructions">Instructions</button>
+        <button type="button" role="tab" id="tab-editorial" aria-controls="panel-editorial" aria-selected="false" tabindex="-1" data-tab="editorial">Editorial <span class="pro-badge">PRO</span></button>
+        <button type="button" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1" data-tab="video">Video <span class="tab-long">solution</span> <span class="pro-badge">PRO</span></button>
+      </div>
+      <div role="tabpanel" id="panel-instructions" aria-labelledby="tab-instructions" data-panel="instructions">
+        <Content components={{ Callout, Hint }} />
+      </div>
+      {["editorial", "video"].map((kind) => (
+        <div role="tabpanel" id={`panel-${kind}`} aria-labelledby={`tab-${kind}`} data-panel={kind} hidden>
+          <p class="muted" data-sol-note>Loading…</p>
+          <div class={kind === "video" ? "solution-video" : "solution-body"} data-sol-content hidden></div>
+          <div class="solution-lock" data-sol-lock hidden>
+            <p class="solution-teaser" data-sol-teaser hidden></p>
+            <p>{kind === "video" ? "Watch this stage being solved, step by step." : "A written walkthrough of this stage, step by step."}</p>
+            <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
+          </div>
+        </div>
+      ))}
+      <nav class="pager">
+        {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
+        {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
+      </nav>
+      </main>
+      <Footer />
+    </div>
   </div>
   <div hidden data-stage-page data-challenge={challenge} data-slug={entry.data.slug} data-order={entry.data.order}></div>
   <script>
