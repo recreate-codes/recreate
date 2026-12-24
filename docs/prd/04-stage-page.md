@@ -37,7 +37,8 @@ stage, a list of all the stages, and tabs for the Pro editorial and video soluti
 - **Stage list** on the left: every stage of the challenge, grouped by module, with the open stage
   highlighted and scrolled into view. Signed in, passed stages have a check mark, the current stage has a
   blue ring, and the top shows "N of M passed in <language>". On narrow screens the list folds behind an
-  **All stages** button.
+  **All stages** button. On wide ones, **Collapse** at the bottom of the list shrinks it to the stage numbers, and
+  the browser remembers it.
 - Three tabs under the title: **Instructions**, **Editorial** and **Video solution** (the last two with a PRO
   badge). The open tab is in the address (`#editorial`, `#video`). Editorial and Video each show:
   - **Pro**: the written walkthrough with highlighted code, or the video player.

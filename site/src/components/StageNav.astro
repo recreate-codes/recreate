@@ -3,7 +3,8 @@ import Logo from "./Logo.astro";
 import type { Project } from "../lib/projects";
 // The list of every stage beside a stage page. It is the same for everyone;
 // the page's script marks the passed and current stages from synced progress.
-// On narrow screens it folds behind a button.
+// On narrow screens it folds behind a button. On wide ones it collapses to the
+// stage numbers, and this browser remembers that.
 const { project, slug } = Astro.props as { project: Project; slug: string };
 const { id, entry, stages, modules } = project;
 const d = entry.data;
@@ -11,9 +12,9 @@ const order = stages.find((s) => s.data.slug === slug)?.data.order;
 ---
 <aside class="stage-side" data-stage-side>
   <div class="side-head">
-    <a class="side-title" href={`/${id}`}>
+    <a class="side-title" href={`/${id}`} title={d.system ? `Build ${d.system}` : d.title}>
       {d.icon && <span class="icon-box"><Logo name={d.icon} size={20} /></span>}
-      <span>{d.system ? `Build ${d.system}` : d.title}</span>
+      <span class="side-text">{d.system ? `Build ${d.system}` : d.title}</span>
     </a>
     <div class="side-progress" data-side-progress hidden>
       <div class="bar"><span data-side-bar></span></div>
@@ -26,13 +27,13 @@ const order = stages.find((s) => s.data.slug === slug)?.data.order;
   <nav id="stage-nav" class="side-nav" aria-label="Stages" data-side-nav>
     {modules.map((m) => (
       <section>
-        <h2>{m.name}</h2>
+        <h2><span class="side-text">{m.name}</span></h2>
         <ol>
           {m.stages.map((s) => (
             <li>
-              <a href={`/${id}/${s.data.slug}`} data-side-stage={s.data.slug} aria-current={s.data.slug === slug ? "page" : undefined}>
+              <a href={`/${id}/${s.data.slug}`} data-side-stage={s.data.slug} title={s.data.title} aria-current={s.data.slug === slug ? "page" : undefined}>
                 <span class="side-dot" aria-hidden="true">{s.data.order}</span>
-                <span class="side-name">{s.data.title}</span>
+                <span class="side-name side-text">{s.data.title}</span>
                 <span class="sr-only" data-side-state></span>
               </a>
             </li>
@@ -41,9 +42,16 @@ const order = stages.find((s) => s.data.slug === slug)?.data.order;
       </section>
     ))}
   </nav>
+  <button type="button" class="side-collapse" aria-expanded="true" aria-controls="stage-nav" title="Collapse the stage list" data-side-collapse>
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.5 5.5 8l4.5 4.5" /></svg>
+    <span class="side-text" data-collapse-label>Collapse</span>
+  </button>
   <script is:inline>
     // Runs before the first paint, so the list doesn't jump to the open stage.
     (() => {
+      try {
+        if (localStorage.getItem("recreate:stage-list") === "collapsed") document.querySelector(".stage-layout").classList.add("is-collapsed");
+      } catch {}
       const nav = document.querySelector("[data-side-nav]");
       const open = nav.querySelector('[aria-current="page"]');
       if (open) nav.scrollTop = open.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 2;
@@ -53,6 +61,24 @@ const order = stages.find((s) => s.data.slug === slug)?.data.order;
 
 <script>
   const side = document.querySelector<HTMLElement>("[data-stage-side]")!;
+  const layout = side.closest<HTMLElement>(".stage-layout")!;
+  const collapse = side.querySelector<HTMLButtonElement>("[data-side-collapse]")!;
+  function showCollapsed() {
+    const collapsed = layout.classList.contains("is-collapsed");
+    const label = collapsed ? "Expand" : "Collapse";
+    collapse.setAttribute("aria-expanded", String(!collapsed));
+    collapse.title = `${label} the stage list`;
+    collapse.querySelector("[data-collapse-label]")!.textContent = label;
+  }
+  showCollapsed();
+  collapse.addEventListener("click", () => {
+    const collapsed = layout.classList.toggle("is-collapsed");
+    showCollapsed();
+    try {
+      localStorage.setItem("recreate:stage-list", collapsed ? "collapsed" : "open");
+    } catch {}
+  });
+
   const toggle = side.querySelector<HTMLButtonElement>("[data-side-toggle]")!;
   toggle.addEventListener("click", () => {
     const open = side.classList.toggle("is-open");
