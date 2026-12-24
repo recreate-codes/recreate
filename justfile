@@ -84,19 +84,19 @@ check-real-redis stage="": (_tester "kv")
       -v "$work:/app" -v "$PWD/.real/kv:/tester" \
       "${REDIS_IMAGE:-redis:8}" /tester
 
-# Checks that every test expects what GPUI really does. Stages that implement
-# the platform traits are skipped: the challenge's traits are smaller than
-# GPUI's. GPUI_REV is the zed-industries/gpui commit to test against. Needs
-# network, and takes a few minutes the first time.
+# Checks that every test expects what GPUI really does. GPUI_REV is the
+# zed-industries/gpui commit to test against. GPUI draws with Mesa's software
+# GPU. Needs network, and takes a few minutes the first time.
 
-# Run the gpui tester's app-level stages against the real gpui crate, or only one
+# Run the gpui tester against the real gpui crate, or only one stage of it
 check-real-gpui stage="": (_tester "gpui")
     #!/bin/sh
     set -eu
     docker build -q -t recreate-real-gpui - <<'EOF' >/dev/null
     FROM rust:1.100-slim
     RUN apt-get update && apt-get install -y --no-install-recommends git build-essential pkg-config \
-        libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev
+        libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
+        xvfb mesa-vulkan-drivers
     EOF
     # The volumes keep downloads and compiled dependencies between runs.
     docker run --rm \

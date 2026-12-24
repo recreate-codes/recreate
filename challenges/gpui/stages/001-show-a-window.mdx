@@ -1,0 +1,94 @@
+---
+title: Open a window
+order: 1
+module: A counter on the screen
+difficulty: medium
+slug: show-a-window
+---
+
+You're going to build a UI library. This is the app you build it for, in `counter/main.rs`:
+
+```rust
+fn main() {
+    application().run(|cx: &mut App| {
+        cx.open_window(WindowOptions::default(), |_window, cx| {
+            cx.new(|_cx| Counter { count: 0 })
+        })
+        .detach_and_log_err(cx);
+    });
+}
+```
+
+Start it with `cargo run`. Nothing happens, because `run` is empty. At the end of this stage, a window
+opens.
+
+**You see it on your own computer.** `cargo run` needs [Rust](https://rust-lang.org/tools/install) there.
+`recreate test` works without it: it runs in Docker, on a screen that exists only in memory.
+
+## What you start with
+
+You write the library in `app/`. Everything the app names is there already, but most of it does
+nothing:
+
+- `app.rs` has `Application`, which is an app that hasn't started, and `App`, which is one that runs.
+  Closures get the `App` as `cx`, short for "context".
+- `window.rs` has an empty `Window`.
+- `element.rs` and `entity.rs` hold what the window will show. You need them from the next stage on.
+
+`gpui_platform/` contains only the function `application()`. Real GPUI has it in a crate of that name too.
+
+## Who opens the window?
+
+macOS, Windows and Linux each have their own way to open a window. The crate
+[`winit`](https://docs.rs/winit/0.30.13/winit/) hides the differences, and it's in your `Cargo.toml`.
+
+A program with a window doesn't run from top to bottom. It starts, and then waits for things to happen: a
+click, a key, a window that has to be drawn. The loop that waits is the **event loop**. You give winit an
+object, and it calls that object's methods:
+
+```rust
+struct Running { /* what you need while the app runs */ }
+
+impl ApplicationHandler for Running {
+    // winit is ready. You can open windows now.
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {}
+
+    // Something happened to a window.
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {}
+}
+
+let event_loop = EventLoop::new().unwrap();
+event_loop.run_app(&mut running).unwrap(); // returns when the app ends
+```
+
+## What to do
+
+1. In `Application::run`, create the event loop and run it.
+2. In `resumed`, call the closure that `run` got, with a `&mut App`. It's a `FnOnce`, so you can call it
+   only once: keep it in an `Option` and `take()` it.
+3. Make `open_window` open a window. There's a catch: only the `ActiveEventLoop` can create one, with
+   `event_loop.create_window(attributes)`, and `open_window` doesn't have it. Let `open_window` leave a
+   note in the `App`, and open the window when the closure has returned. A note can be a closure too:
+
+   ```rust
+   type OpenWindow = Box<dyn FnOnce(&ActiveEventLoop, &mut App) -> Window>;
+   ```
+
+4. Keep the winit window in your `Window`, and the `Window` in `Running`. A window closes when its value is
+   dropped.
+5. When the user closes the window, winit sends `WindowEvent::CloseRequested`. End the app with
+   `event_loop.exit()`.
+
+One window is enough. You can ignore `build_root_view` in this stage.
+
+**Why does `open_window` return a `Task`?** For the reason you just saw: when it returns, the window isn't
+open yet. A `Task` stands for work that finishes later. The starter code has an empty one, and
+`detach_and_log_err` means "I won't wait for it".
+
+<Callout>On macOS, a real GPUI app keeps running without windows until it quits, as Mac apps do. Yours ends with its window on every system.</Callout>
+
+## How it's tested
+
+The tester compiles a small app against your library and starts it on a virtual screen. It expects a window,
+closes it the way the close button does, and expects the app to end without an error. The closure must be
+called exactly once.

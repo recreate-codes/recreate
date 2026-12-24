@@ -1,0 +1,12 @@
+[package]
+name = "counter"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "counter"
+path = "main.rs"
+
+[dependencies]
+gpui = { path = ".." }
+gpui_platform = { path = "../gpui_platform" }

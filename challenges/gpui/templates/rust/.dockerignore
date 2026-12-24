@@ -1,1 +1,6 @@
+# The image only needs to know which crates your project uses.
 *
+!Cargo.toml
+!Cargo.lock
+!counter/Cargo.toml
+!gpui_platform/Cargo.toml

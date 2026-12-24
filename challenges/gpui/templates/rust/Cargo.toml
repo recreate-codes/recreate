@@ -7,3 +7,16 @@ edition = "2024"
 path = "app/lib.rs"
 
 [dependencies]
+# Opens windows and reports clicks, on macOS, Windows and Linux.
+winit = { version = "0.30.13", default-features = false, features = ["rwh_06", "x11"] }
+# Shows an array of pixels in a window.
+softbuffer = { version = "0.4.8", default-features = false, features = ["x11"] }
+# Turns text into pixels.
+cosmic-text = { version = "0.19", default-features = false, features = ["std", "swash"] }
+# Errors of any type. Only GPUI's signature of `open_window` needs it.
+anyhow = "1"
+
+[workspace]
+members = ["counter", "gpui_platform"]
+# What `cargo run` runs.
+default-members = ["counter"]

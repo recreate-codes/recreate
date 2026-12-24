@@ -1,32 +1,24 @@
 ---
 title: Build your own GPUI
-summary: Rebuild the UI framework behind the Zed editor, from an empty struct to entities, events, windows and frames.
+summary: Rebuild the UI framework behind the Zed editor, starting with a counter you can click.
 difficulty: hard
 languages: [rust]
 system: GPUI
 kind: Fast, lightweight apps in Rust, rendered on the GPU
 icon: gpui
 modules:
-  - name: App core
-    summary: One owner for all state, handles to reach it, and a queue that keeps updates in order.
-  - name: Platform boundary
-    summary: Two traits that hold everything the core may ask of an operating system.
-  - name: Headless platform
-    summary: Make the stand-in from stage 1 work. It has no screen, so tests can play the user and the display.
+  - name: A counter on the screen
+    summary: Open a window, draw text in it, and make a click change what it shows.
 ---
 
-[GPUI](https://github.com/zed-industries/gpui) is the Rust UI library behind the Zed editor. The
-same app code runs on macOS, Windows, Linux and the web, because almost all of the library has
-never heard of any of them. In this project you build that library, and the main thing you learn
-is where to draw the line.
+[GPUI](https://github.com/zed-industries/gpui) is the Rust UI library behind the Zed editor. In this
+project you build that library, and you see it work from the first stage.
 
-You start with the core: an app that owns every piece of state, and a rule for what happens when
-state changes. It runs on a stand-in for a platform, which does nothing. Then you write down what the
-core needs from an operating system as two traits, and nothing else gets through. Last, you make the
-stand-in work. It isn't a real platform, because it has no screen, but it's how you test everything
-you build later.
+You start with an app: a counter. It is an ordinary GPUI app, and it runs on the real `gpui` crate too.
+Your library can't run it yet. Stage by stage, it learns to: first a window opens, then the window gets a
+color, then text, and six stages later you click the window and the count goes up.
 
-You write the library, not a program. The tests are small Rust apps that use your crate the way
-an app would, so public names and signatures matter. Each stage lists the ones it adds.
+After that, the app wants more than your library can do, and that's how the library grows. The app code
+you have by then stays as it is.
 
-<Callout>Almost all names are GPUI's own, and the pages say which ones aren't. Where a test uses only GPUI's API, it also passes against the real `gpui` crate. The platform traits are a smaller version of GPUI's, which have well over a hundred methods.</Callout>
+<Callout>Every name and signature that an app uses is GPUI's own. What happens inside is simpler than in GPUI, and the pages say where. For example, your library first draws on the CPU, and GPUI always uses the GPU.</Callout>

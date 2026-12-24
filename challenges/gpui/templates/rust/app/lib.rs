@@ -1,12 +1,18 @@
-//! A small, platform-independent UI library.
-//!
-//! Everything except `headless` is the core. The core only talks to an
-//! operating system through the traits in `platform`.
+//! A UI library with the same API as Zed's GPUI.
 
 mod app;
-mod headless;
-mod platform;
+mod element;
+mod entity;
+mod task;
+mod window;
 
 pub use app::*;
-pub use headless::*;
-pub use platform::*;
+pub use element::*;
+pub use entity::*;
+pub use task::*;
+pub use window::*;
+
+/// What most files of an app need: `use gpui::prelude::*;`
+pub mod prelude {
+    pub use crate::{Context, IntoElement, Render};
+}

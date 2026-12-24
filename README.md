@@ -146,7 +146,7 @@ Needs Go 1.27.5+, Node 22+, Docker and [just](https://just.systems) 1.38+.
 just                    # list the recipes
 just package            # build everything a release needs into dist/
 just check-real-redis   # run the kv tester against real Redis 8
-just check-real-gpui    # run the gpui tester's app-level stages against the real gpui crate
+just check-real-gpui    # run the gpui tester against the real gpui crate
 
 cd site && npm install && npm run dev   # the stage site on http://localhost:4321
 ```
@@ -182,6 +182,6 @@ just recreate test      # `just recreate` is your local build of the CLI
 - `kv`: the full Redis course in 13 modules and 124 stages, from `PING` to
   replication. The tester passes against real Redis 8, and the Go solution passes every
   stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
-- `gpui`: a platform-independent UI library in Rust. In progress: the first 3 of 11
-  modules, 26 stages. The learner writes a library, so the tester compiles its own Rust
-  checks against it. See `docs/gpui-tester.md`.
+- `gpui`: a UI library with the API of Zed's GPUI, in Rust. In progress: the first of 8
+  modules, 6 stages, from an empty window to a counter you can click. The tester runs small apps
+  on a virtual screen, and looks at their pixels. See `docs/gpui-tester.md`.
