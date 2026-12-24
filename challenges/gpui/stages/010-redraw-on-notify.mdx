@@ -1,6 +1,6 @@
 ---
 title: Show the new count
-order: 8
+order: 10
 module: A counter on the screen
 difficulty: easy
 slug: redraw-on-notify
@@ -46,16 +46,25 @@ pub struct Entity<T> {
    }
    ```
 
-3. In `open_window`, look at the note after each event. The first argument of the closure is the window, and it can ask for a
-   new picture:
+3. In `window_event`, look at the note after each event. If it says `true`, ask the window for a new picture, and set the note back.
 
-   ```rust
-   if view.changed.take() {
-       window.request_redraw();
-   }
-   ```
+<Hint title="Hint 1: How do I use a Cell?">
 
-   `take` reads the note and sets it back to `false`.
+`set(true)` changes it. `take()` reads it and sets it back to `false`, both in one go.
+
+</Hint>
+
+<Hint title="Hint 2: How do I ask for a new picture?">
+
+As you did when the window changed size: `surface.window().request_redraw()`. winit sends a `RedrawRequested` a moment later.
+
+</Hint>
+
+<Hint title="Hint 3: The window still doesn't change">
+
+Look at `clone`. It has to copy the `Rc` of the note. If it makes a new note, the click writes on one, and the window reads another.
+
+</Hint>
 
 Run it, and click. **Your counter works.**
 

@@ -1,0 +1,116 @@
+---
+title: Fill it with a color
+order: 3
+module: A counter on the screen
+difficulty: medium
+slug: fill-the-window
+---
+
+An empty window is a start. Now put something in it.
+
+![A blue window](/gpui/color.png)
+
+## The app
+
+```rust
+use gpui::{App, Application, rgb};
+
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        cx.open_window(rgb(0x1f6feb));
+    });
+}
+```
+
+`0x1f6feb` is a color, as on a web page: `1f` red, `6f` green and `eb` blue.
+
+## How a picture gets into a window
+
+A picture is a long list of pixels, row by row, and each pixel is a number such as `0x1f6feb`. The crate
+[softbuffer](https://docs.rs/softbuffer/0.4.8/softbuffer/) gives you that list for a window. It calls it a **surface**.
+
+When do you fill it? When winit says so. It sends the event `RedrawRequested` when the window needs a picture.
+
+## What to do
+
+1. Make a file `app/element.rs` for what an app describes, with the color in it:
+
+   ```rust
+   #[derive(Clone, Copy, Default)]
+   pub struct Rgba(pub(crate) u32);
+
+   pub fn rgb(hex: u32) -> Rgba;
+   ```
+
+   Add it to `app/lib.rs`, as `app` is there already.
+2. `open_window` gets a `color: Rgba` now. Keep it in `Running`.
+3. When the window is open, make a surface for it, and keep the surface instead of the window.
+4. For `RedrawRequested`, draw: give the surface the size of the window, fill all its pixels with the color, and show them. A
+   method `draw` on `Running` is a good place for this.
+5. For `Resized`, ask for a new picture with `request_redraw()`, a method of the window.
+
+<Hint title="Hint 1: How do I make a surface?">
+
+The surface and softbuffer's `Context` both need the window. An `Rc` gives it more than one owner:
+
+```rust
+let window = Rc::new(/* the window */);
+let context = softbuffer::Context::new(window.clone()).unwrap();
+let surface = Surface::new(&context, window).unwrap();
+```
+
+The type of the field is `Option<Surface<Rc<Window>, Rc<Window>>>`. `surface.window()` gives you the window back.
+
+</Hint>
+
+<Hint title="Hint 2: How do I get at the surface in a method?">
+
+It's in an `Option`, so there may be none. This leaves the method in that case:
+
+```rust
+let Some(surface) = &mut self.surface else {
+    return;
+};
+```
+
+</Hint>
+
+<Hint title="Hint 3: What size does the surface need?">
+
+`surface.window().inner_size()` has a `width` and a `height`. `surface.resize` doesn't accept 0, so it wants both as a
+`NonZeroU32`. A minimized window can have the size 0, and then there's nothing to draw:
+
+```rust
+let (Some(width), Some(height)) =
+    (NonZeroU32::new(size.width), NonZeroU32::new(size.height))
+else {
+    return;
+};
+```
+
+</Hint>
+
+<Hint title="Hint 4: How do I fill and show the pixels?">
+
+`surface.buffer_mut().unwrap()` gives you the pixels, and you can use them like a list of `u32`. Lists have a method `fill`.
+
+Nobody sees them until you call `present()` on them.
+
+</Hint>
+
+<Hint title="Hint 5: What do I import?">
+
+```rust
+use std::{num::NonZeroU32, rc::Rc};
+
+use softbuffer::Surface;
+
+use crate::Rgba;
+```
+
+</Hint>
+
+## How it's tested
+
+The tester opens a window with a random color and looks at every pixel. Then it makes the window bigger and
+smaller, and looks again.

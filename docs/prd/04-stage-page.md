@@ -32,7 +32,8 @@ stage and, if the stage has one, a Pro **Solution** section.
 - Breadcrumb: "Catalog / <system> / <module> / Stage N of M".
 - Title, difficulty chip, and status chips (signed in only): **✓ Completed**, or **Your current stage**.
 - Stage content, written in a set order: what the feature is → the protocol, with exact bytes in
-  code blocks → "What to do" → "How it's tested". Callout boxes hold tips.
+  code blocks → "What to do" → "How it's tested". Callout boxes hold tips. `<Hint title="...">` boxes hold
+  help that is closed until the learner opens it.
 - **Solution** section (only when the stage has an editorial), with a PRO badge:
   - **Pro**: the written walkthrough with highlighted code, and a video player above it when there's a video.
   - **Free, signed in**: a lock box with an optional one-line teaser, "A video solution and a written

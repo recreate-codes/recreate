@@ -1,6 +1,6 @@
 ---
 title: Make clicks easy to write
-order: 9
+order: 11
 module: A counter on the screen
 difficulty: easy
 slug: write-a-listener
@@ -43,9 +43,19 @@ impl<T: 'static> Context<T> {
 }
 ```
 
-Get the entity, then return a `move ||` closure that calls `update` with `&f`. That's two lines.
-
 `'static` says that the closure doesn't borrow anything that could be gone when the click comes.
+
+<Hint title="Hint 1: What does the new closure need?">
+
+The entity and `f`. Get the entity first, and return a `move ||` closure. `move` lets it keep both.
+
+</Hint>
+
+<Hint title="Hint 2: Rust says that f is moved out">
+
+The closure has to work for the next click too, so it can't give `f` away. Lend it to `update` with `&f`.
+
+</Hint>
 
 ## How it's tested
 

@@ -36,7 +36,9 @@ const modCounter = "A counter on the screen"
 // Each stage's app is checks/<slug>.rs.
 var stages = []stage{
 	{"open-a-window", "Open a window", modCounter, openAWindow},
+	{"close-the-window", "Close it again", modCounter, closeTheWindow},
 	{"fill-the-window", "Fill it with a color", modCounter, fillTheWindow},
+	{"describe-the-window", "Let the app describe it", modCounter, describeTheWindow},
 	{"draw-text", "Draw text", modCounter, drawText},
 	{"smooth-the-letters", "Smooth the letters", modCounter, smoothTheLetters},
 	{"center-the-text", "Put it in the middle", modCounter, centerTheText},

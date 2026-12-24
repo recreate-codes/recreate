@@ -5,7 +5,7 @@ Source: `challenges/gpui/tester/`, `challenges/gpui/stages/*.mdx`, `justfile`.
 The learner builds a framework with GPUI's names and ideas, around an app that is on the screen from the first
 stage. Rust only.
 
-**In progress.** Module 1 of 8 exists (9 stages). Each module starts with something the app can't do yet, and
+**In progress.** Module 1 of 8 exists (11 stages). Each module starts with something the app can't do yet, and
 ends with something new on the screen:
 
 | Module | What the learner sees at the end |
@@ -26,12 +26,14 @@ commit `3fca9a6`, and are material for modules 3, 4 and 7.
 
 This is what the challenge should feel like, and it wins over being exact:
 
-- **Something new to see or click in every stage**, with as little code as possible. Stage 1 is one line.
+- **Something new to see or click in every stage**, with as little code as possible. Stage 1 only opens a window:
+  closing, drawing and clicks come later, each in a stage of its own.
 - **A name appears in the stage that needs it.** `Entity` comes when a click has to change the counter, and `Task` won't come
-  before module 6. Until then the starter code doesn't mention it.
-- **GPUI's ideas, not every detail.** Signatures grow when an app needs more. `render(&mut self)` gets its `cx` in stage 7.
-- **Ready-made code** covers what isn't about building a framework: `app/given` talks to the operating system and
-  reads the font. Learners call it, and don't have to read it.
+  before module 6. Until then the starter code doesn't mention it. `WindowEvent::MouseInput` comes in stage 8.
+- **GPUI's ideas, not every detail.** Signatures grow when an app needs more. `render(&mut self)` gets its `cx` in stage 9.
+- **No ready-made code: hints instead.** Learners write the calls to `winit`, `softbuffer` and `cosmic-text` themselves. What
+  they can't guess is in a few `<Hint>` boxes on the page, closed until they open them. The first is a nudge, the last
+  is nearly the code. No hint shows the whole stage: that's what the solutions are for.
 
 What is simpler than in GPUI after module 1:
 
@@ -51,9 +53,11 @@ What is simpler than in GPUI after module 1:
 | Path | Contents |
 | --- | --- |
 | `app/` | The framework, crate `gpui`. The learner works here. |
-| `app/given/` | Ready-made: windows (`winit`, `softbuffer`) and text (`cosmic-text`) |
 | `counter/main.rs` | The app. `cargo run` starts it. The pages say how it changes. |
 | `fonts/` | IBM Plex Sans, so text looks the same everywhere |
+
+The framework uses three crates: `winit` for windows and events, `softbuffer` for pixels, and `cosmic-text` for text.
+`Cargo.toml` turns off warnings about unused code and crates, because some of it is only used in a later stage.
 
 The `Dockerfile` compiles the dependencies into the image, since tests have no network. The CLI names the image
 after the `Dockerfile` alone, so a new dependency in the template also needs a change there. `build.sh` only compiles
@@ -75,7 +79,7 @@ the window's pixels, and moves the mouse with the XTEST extension. Colors, texts
 the app through environment variables.
 
 Apps change as the framework grows, and old stages run again in later ones. So a line in `checks/` can say for which stages it
-is there, as in `//@2-6` or `//@7+`. The tester writes all apps as they look at the learner's stage.
+is there, as in `//@4-8` or `//@9+`. The tester writes all apps as they look at the learner's stage.
 
 If they don't compile, the framework doesn't have what the newest stage asks for. The tester then leaves that stage out, writes the
 others as they were one stage earlier, and runs those. The newest stage fails with its first three compiler errors.
@@ -97,6 +101,7 @@ element with a listener, so it can't show that a view without `notify` stays the
 - Start with what the learner will see, with a picture if it looks different from the stage before (`site/public/gpui/`).
 - Then show how the app changes, then what to do in the framework.
 - **One new idea per stage.** Aim for about 20 new lines, and at most 50.
+- Put library calls that nobody can guess into hints, usually 2 to 4, from a nudge to nearly the code. Never the whole stage.
 - Show a problem the learner has before the type that solves it.
 - Explain the less common Rust it takes in a sentence, where it's first needed: `Box<dyn Fn()>`, `Rc`, `'static`.
 - Say "framework", not "UI framework" or "UI library".

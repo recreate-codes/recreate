@@ -182,6 +182,6 @@ just recreate test      # `just recreate` is your local build of the CLI
 - `kv`: the full Redis course in 13 modules and 124 stages, from `PING` to
   replication. The tester passes against real Redis 8, and the Go solution passes every
   stage. Set `RECREATE_ONLY=<n>` when running the tester to run just one stage.
-- `gpui`: Zed's framework GPUI, in Rust. In progress: the first of 8 modules, 9 stages, from
-  one line that opens a window to a counter you can click. The tester runs small apps on a
+- `gpui`: Zed's framework GPUI, in Rust. In progress: the first of 8 modules, 11 stages, from
+  an empty window to a counter you can click. The tester runs small apps on a
   virtual screen, and looks at their pixels. See `docs/gpui-tester.md`.

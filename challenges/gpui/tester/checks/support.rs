@@ -3,14 +3,15 @@
 //! app prints.
 //!
 //! The framework grows, so apps look a little different at each stage. A line
-//! that ends in `//@2-6` is only there while the newest stage is one of 2 to 6.
+//! that ends in `//@4-8` is only there while the newest stage is one of 4 to 8.
 //! `//@real` lines are for the real gpui crate.
 #![allow(dead_code)]
 
 use std::str::FromStr;
 
-use gpui::{App, Application}; //@1-1
-use gpui::{App, Application, Render}; //@2+
+use gpui::{App, Application}; //@1-2
+use gpui::{App, Application, Rgba}; //@3-3
+use gpui::{App, Application, Render}; //@4+
 use gpui::{App, InteractiveElement, Render, Stateful, Styled, WindowOptions, prelude::*}; //@real
 
 /// Starts every line that a test app prints itself. Other lines come from the
@@ -27,15 +28,18 @@ pub fn env<T: FromStr>(name: &str) -> T {
 }
 
 /// Starts an app that opens a window.
-pub fn open() { //@1-1
-    Application::new().run(|cx: &mut App| cx.open_window()); //@1-1
-} //@1-1
-pub fn open(view: impl Render + 'static) { //@2+
-    Application::new().run(|cx: &mut App| { //@2+
-        let view = cx.new(view); //@7+
-        cx.open_window(view); //@2+
-    }); //@2+
-} //@2+
+pub fn open() { //@1-2
+    Application::new().run(|cx: &mut App| cx.open_window()); //@1-2
+} //@1-2
+pub fn open(color: Rgba) { //@3-3
+    Application::new().run(|cx: &mut App| cx.open_window(color)); //@3-3
+} //@3-3
+pub fn open(view: impl Render + 'static) { //@4+
+    Application::new().run(|cx: &mut App| { //@4+
+        let view = cx.new(view); //@9+
+        cx.open_window(view); //@4+
+    }); //@4+
+} //@4+
 pub fn open(view: impl Render + 'static) { //@real
     gpui_platform::application().run(|cx: &mut App| { //@real
         cx.open_window(WindowOptions::default(), |_window, cx| cx.new(|_cx| view)) //@real
@@ -45,9 +49,9 @@ pub fn open(view: impl Render + 'static) { //@real
 
 // The box that fills the window. Real GPUI needs a few more words for what
 // this framework does by default.
-pub fn root() -> gpui::Div { //@2+
-    gpui::div() //@2+
-} //@2+
+pub fn root() -> gpui::Div { //@4+
+    gpui::div() //@4+
+} //@4+
 pub fn root() -> Stateful<gpui::Div> { //@real
     gpui::div().id("root").size_full().flex().text_3xl() //@real
 } //@real

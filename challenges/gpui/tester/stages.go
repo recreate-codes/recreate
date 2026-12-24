@@ -14,8 +14,25 @@ func openAWindow(r *run) error {
 		return err
 	}
 	r.logf("< a window opened")
+	pause()
 	if r.app.ended() {
 		return errors.New("the app ended right away" + r.app.how())
+	}
+	if r.screen.window() == 0 {
+		return errors.New("the window closed right away. Did you keep it in a field?")
+	}
+	r.logf("< it stays open")
+	return nil
+}
+
+func closeTheWindow(r *run) error {
+	r.logf("> start an app that opens a window")
+	if err := r.start(); err != nil {
+		return err
+	}
+	pause()
+	if r.app.ended() {
+		return errors.New("the app ended before anyone closed its window" + r.app.how())
 	}
 	r.logf("> close the window")
 	if err := r.screen.clickClose(r.app.window); err != nil {
@@ -33,7 +50,7 @@ func openAWindow(r *run) error {
 
 func fillTheWindow(r *run) error {
 	background, _ := r.colors()
-	r.logf("> div().bg(rgb(0x%06x))", uint32(background))
+	r.logf("> a window in rgb(0x%06x)", uint32(background))
 	if err := r.start(env("BG", background)); err != nil {
 		return err
 	}
@@ -52,6 +69,46 @@ func fillTheWindow(r *run) error {
 	}
 	r.logf("< all %d x %d pixels are %v", p.width, p.height, background)
 	return r.resized(filled)
+}
+
+func describeTheWindow(r *run) error {
+	background, _ := r.colors()
+	r.logf("> start an app whose render() returns another color each time")
+	if err := r.start(env("BG", background)); err != nil {
+		return err
+	}
+	// The window has to show what the last render() returned.
+	matches := func(p *picture) error {
+		var color rgb
+		if _, err := fmt.Sscanf(r.app.last("color"), "color %d", &color); err != nil {
+			return errors.New("render() was never called")
+		}
+		for i, c := range p.pixels {
+			if !c.near(color, 2) {
+				return fmt.Errorf("the last render() returned %v, but the pixel at x %d, y %d is %v",
+					color, i%p.width, i/p.width, c)
+			}
+		}
+		return nil
+	}
+	p, err := r.see(reactTime, matches)
+	if err != nil {
+		return err
+	}
+	r.logf("< the window shows what render() returned: %v", p.at(0, 0))
+	for range 2 {
+		before := r.app.count("color")
+		if err := r.resize(400+r.rand.Intn(700), 300+r.rand.Intn(400), func(p *picture) error {
+			if r.app.count("color") == before {
+				return errors.New("the window needed a new picture, but render() wasn't called again")
+			}
+			return matches(p)
+		}); err != nil {
+			return err
+		}
+		r.logf("< render() was called again, and the window shows its new color")
+	}
+	return nil
 }
 
 func drawText(r *run) error {

@@ -1,6 +1,6 @@
 ---
 title: Smooth the letters
-order: 4
+order: 6
 module: A counter on the screen
 difficulty: easy
 slug: smooth-the-letters
@@ -15,7 +15,7 @@ The app stays as it is. You only change how your framework draws.
 
 ## The trick
 
-The edge of a letter often goes right through a pixel. Until now you decided "in" or "out". But `covered` knows better: it
+The edge of a letter often goes right through a pixel. Until now you decided "in" or "out". But `color.a()` knows better: it
 says **how much** of the pixel is inside.
 
 So mix. If a white letter covers a quarter of a blue pixel, make that pixel one quarter white and three quarters
@@ -23,18 +23,34 @@ blue. Your eye sees a smooth edge.
 
 ## What to do
 
-Write a function that mixes two colors, and use it for every pixel that `font.draw` gives you:
+Write a function that mixes two colors, and use it for every pixel that a letter touches:
 
 ```rust
 /// `covered` 0 gives `under`, and 255 gives `over`.
 fn mix(under: u32, over: u32, covered: u32) -> u32;
 ```
 
-A color is three numbers in one: `0x1f6feb` is `1f` red, `6f` green and `eb` blue. Mix each of them on its own.
+A color is three numbers in one: `0x1f6feb` is `1f` red, `6f` green and `eb` blue. Mix each of them on its own, and put them
+together again.
 
-- To get one out: `(color >> shift) & 0xff`, with 16 as the `shift` for red, 8 for green and 0 for blue.
-- To mix it: `(under * (255 - covered) + over * covered) / 255`.
-- To put it back: `mixed << shift`. Combine the three with `|`.
+<Hint title="Hint 1: How do I get one of the three numbers out?">
+
+Move it to the right end, and cut off the rest: `(color >> shift) & 0xff`. The `shift` is 16 for red, 8 for green and 0 for
+blue.
+
+</Hint>
+
+<Hint title="Hint 2: How do I mix two numbers?">
+
+Take a part of each, and the parts add up to 255: `(under * (255 - covered) + over * covered) / 255`.
+
+</Hint>
+
+<Hint title="Hint 3: How do I put the three back together?">
+
+Move each one back to its place with `<< shift`, and combine them with `|`.
+
+</Hint>
 
 ## How it's tested
 

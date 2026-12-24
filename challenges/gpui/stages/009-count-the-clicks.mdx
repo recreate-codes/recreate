@@ -1,6 +1,6 @@
 ---
 title: Count the clicks
-order: 7
+order: 9
 module: A counter on the screen
 difficulty: medium
 slug: count-the-clicks
@@ -98,13 +98,33 @@ pub struct Context<T> {
    }
    ```
 
-   `update` makes a `Context` with a clone of itself. Then it calls `f` with `&mut self.value.borrow_mut()` and that context, and
-   returns what `f` returns.
-
 2. In `app/element.rs`, `render` gets its context: `pub trait Render: Sized`, with
    `fn render(&mut self, cx: &mut Context<Self>) -> Div;`.
-3. In `app/app.rs`, `open_window` takes a `view: Entity<impl Render>`. Get the box with
-   `view.update(|view, cx| view.render(cx))`.
+3. In `app/app.rs`, `open_window` takes a `view: Entity<impl Render>`, and `Running` keeps an `Entity<V>`. Render the view inside
+   an `update`.
+
+<Hint title="Hint 1: What does update do?">
+
+It makes a `Context` with a clone of the entity. Then it calls `f` with the value and that context, and returns what `f`
+returns.
+
+</Hint>
+
+<Hint title="Hint 2: How do I get the value out of the Rc and the RefCell?">
+
+`self.value.borrow_mut()` lends it to you. `f` wants a `&mut T`, so pass `&mut self.value.borrow_mut()`.
+
+</Hint>
+
+<Hint title="Hint 3: How do I render a view that's in an entity?">
+
+`update` lends you the view and its context, and that's just what `render` needs:
+
+```rust
+self.view.update(|view, cx| view.render(cx))
+```
+
+</Hint>
 
 Your terminal counts now. The window still says "Count: 0", and that's the next stage.
 

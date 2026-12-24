@@ -1,0 +1,64 @@
+---
+title: Put it in the middle
+order: 7
+module: A counter on the screen
+difficulty: easy
+slug: center-the-text
+---
+
+A counter in the corner looks lost. Move it to the middle, and keep it there when the window changes size.
+
+![A blue window with "Count: 0" in the middle](/gpui/middle.png)
+
+## The app
+
+```rust
+div()
+    .bg(rgb(0x1f6feb))
+    .text_color(rgb(0xffffff))
+    .justify_center()
+    .items_center()
+    .child("Count: 0")
+```
+
+You may know these two names from CSS. **`justify_center`** is the middle from left to right, and **`items_center`** is the
+middle from top to bottom.
+
+## What to do
+
+1. Give `Div` two fields of type `bool` and the two methods. Each method sets its field to `true`.
+2. When you draw, find out where the text starts: `left` and `top`. Both are 0, unless the app asked for the middle.
+3. Add `left` and `top` to every `x` and `y` you draw.
+
+<Hint title="Hint 1: Where does a text in the middle start?">
+
+The space that's left is the window's width minus the text's width. Half of it goes on the left side. It's the same with the
+heights.
+
+If the text is wider than the window, that's less than 0. So calculate with `i32`.
+
+</Hint>
+
+<Hint title="Hint 2: How wide is the text?">
+
+cosmic-text knows it once it has put the letters next to each other. Ask for that first, and then look at the first line:
+
+```rust
+text.shape_until_scroll(&mut self.fonts, false);
+let text_width = text.layout_runs().next().map_or(0.0, |line| line.line_w);
+```
+
+An empty text has no line, and then the width is `0.0`.
+
+</Hint>
+
+<Hint title="Hint 3: How high is the text?">
+
+You chose that yourself, when you made the `Metrics`. It's `metrics.line_height`.
+
+</Hint>
+
+## How it's tested
+
+The tester uses only `justify_center` first, and expects the text at the top, in the middle. Then it uses both. It also changes the
+size of the window.

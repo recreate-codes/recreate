@@ -1,0 +1,91 @@
+---
+title: Let the app describe it
+order: 4
+module: A counter on the screen
+difficulty: easy
+slug: describe-the-window
+---
+
+A color is all your window can show, and it never changes. But a counter looks different after each click. So the app shouldn't
+pass a picture. It should pass something that your framework can **ask** for one.
+
+## The app
+
+```rust
+use gpui::{App, Application, Div, Render, div, rgb};
+
+struct Counter {}
+
+impl Render for Counter {
+    fn render(&mut self) -> Div {
+        div().bg(rgb(0x1f6feb))
+    }
+}
+
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        cx.open_window(Counter {});
+    });
+}
+```
+
+Read it from the inside out:
+
+- **`div()`** makes a box, and `.bg(...)` gives it a background color.
+- **`render`** returns that box. It means: "this is what I look like now".
+- **`Counter`** is a **view**: something that a window can show.
+
+The app never draws. It only describes, and your framework does the rest.
+
+## What to do
+
+1. In `app/element.rs`, write the trait and the box:
+
+   ```rust
+   pub trait Render {
+       fn render(&mut self) -> Div;
+   }
+
+   #[derive(Default)]
+   pub struct Div {
+       pub(crate) background: Rgba,
+   }
+
+   pub fn div() -> Div;            // a box without a color
+
+   impl Div {
+       pub fn bg(self, color: Rgba) -> Self;
+   }
+   ```
+
+   `bg` takes the box, changes it and gives it back. That's why the app can write `div().bg(...)` in one go.
+2. `open_window` gets a `view: impl Render` instead of a color. Keep the view in `Running`.
+3. Each time you draw, call `render` on the view, and use the color of the box you get.
+
+It looks the same as before. Try another color in `render`, and see that it's the app that decides.
+
+<Hint title="Hint 1: Rust says that I can't change self in bg">
+
+Write `mut self` when you implement it. The box is yours, and `mut` lets you change it before you return it.
+
+</Hint>
+
+<Hint title="Hint 2: What is the type of the view in Running?">
+
+Every app has its own view, so the type has to stay open:
+
+```rust
+struct Running<V> {
+    view: V,
+    // ...
+}
+```
+
+The `impl` blocks say what `V` can do: `impl<V: Render> ApplicationHandler for Running<V>`.
+
+</Hint>
+
+## How it's tested
+
+The tester has a view that returns another color each time you call `render`. It changes the size of the window, and expects to see
+the newest color.

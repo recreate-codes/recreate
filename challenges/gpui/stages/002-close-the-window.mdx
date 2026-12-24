@@ -1,0 +1,44 @@
+---
+title: Close it again
+order: 2
+module: A counter on the screen
+difficulty: easy
+slug: close-the-window
+---
+
+Click the close button of your window. Nothing happens. The system doesn't close it for you: it only tells your app that the user
+wants to.
+
+That's your first **event**. The app stays the same.
+
+## What to do
+
+winit calls `window_event` for everything that happens to the window, and `event` says what it was. If it's
+`WindowEvent::CloseRequested`, end the event loop.
+
+Then `run_app` returns, `open_window` returns, and the app is over.
+
+<Hint title="Hint 1: How do I look at the event?">
+
+With a `match`. There are many kinds of events, and `_ => {}` ignores the rest:
+
+```rust
+match event {
+    WindowEvent::CloseRequested => {
+        // end the event loop
+    }
+    _ => {}
+}
+```
+
+</Hint>
+
+<Hint title="Hint 2: How do I end the event loop?">
+
+winit hands it to you as `event_loop`, and it has a method `exit()`.
+
+</Hint>
+
+## How it's tested
+
+The tester opens the window and closes it, as the close button does. The app has to end without an error, and not before.

@@ -9,6 +9,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -155,12 +156,26 @@ func (p *program) next(prefix string, limit time.Duration) string {
 	return found
 }
 
-func (p *program) count(line string) int {
+// last returns the last line that the app said and that starts with prefix, or
+// "" if there is none.
+func (p *program) last(prefix string) string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	for _, said := range slices.Backward(p.said) {
+		if strings.HasPrefix(said, prefix) {
+			return said
+		}
+	}
+	return ""
+}
+
+// count says how many lines that start with prefix the app said.
+func (p *program) count(prefix string) int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	n := 0
 	for _, said := range p.said {
-		if said == line {
+		if strings.HasPrefix(said, prefix) {
 			n++
 		}
 	}

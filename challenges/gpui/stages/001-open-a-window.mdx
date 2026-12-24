@@ -21,31 +21,81 @@ Start it with `cargo run`. Nothing happens, because `open_window` is empty. Your
 
 ![An empty black window](/gpui/window.png)
 
+## How a window works
+
+Every operating system opens windows in its own way. The crate [winit](https://docs.rs/winit/0.30.13/winit/) hides the
+differences, and it's already in your project.
+
+A program with a window has to stay alive and wait: for a click, a key, the close button. The loop that waits is called an
+**event loop**. You start it and give it a value of your own. When something happens, winit calls a method on that value.
+
 ## What to do
 
-Your framework is in the folder `app/`. Open `app/app.rs` and find `open_window`:
+You only need one file, `app/app.rs`.
+
+1. Write a struct `Running` with one field, for the window. There's no window at first, so it's an `Option<Window>`.
+2. Implement winit's trait `ApplicationHandler` for it. The trait asks for two methods. `resumed` is called when winit is
+   ready: open the window there, and keep it in the field. `window_event` can stay empty.
+3. In `open_window`, make an event loop and run it with a `Running`.
+
+Try `cargo run` again. There's your window. Its close button doesn't work yet, so stop the app with Ctrl-C in the terminal.
+
+Stuck? Open one hint at a time.
+
+<Hint title="Hint 1: What does the trait look like?">
 
 ```rust
-pub fn open_window(&mut self) {
-    // Stage 1: open a window here.
+impl ApplicationHandler for Running {
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        // open the window
+    }
+
+    fn window_event(&mut self, _event_loop: &ActiveEventLoop, _: WindowId, _event: WindowEvent) {}
 }
 ```
 
-Every operating system opens windows in its own way. That code is already written for you, in the folder `app/given/`.
-Call it:
+An underscore in front of a name tells Rust that you don't use it yet.
+
+</Hint>
+
+<Hint title="Hint 2: How do I open the window?">
+
+`event_loop.create_window(...)` opens it. It wants to know what kind of window, and `Window::default_attributes()` is fine.
+
+It can fail, so you get a `Result`. Call `unwrap()` on it to get the window.
+
+</Hint>
+
+<Hint title="Hint 3: How do I start the event loop?">
+
+`EventLoop::new()` makes one, and `run_app(&mut running)` runs it. Both need an `unwrap()`.
+
+`run_app` only returns when the app ends.
+
+</Hint>
+
+<Hint title="Hint 4: The window is gone right away, or never comes">
+
+A window closes when Rust drops its value. If it's in a local variable, that's at the end of `resumed`. Put it in the field:
+`self.window = Some(...)`.
+
+</Hint>
+
+<Hint title="Hint 5: What do I import?">
 
 ```rust
-native::open_window(|_window, _event| {});
+use winit::{
+    application::ApplicationHandler,
+    event::WindowEvent,
+    event_loop::{ActiveEventLoop, EventLoop},
+    window::{Window, WindowId},
+};
 ```
 
-It needs one import at the top of the file: `use crate::given::native;`.
-
-Now try `cargo run` again. There's your window. Close it, and the app ends.
-
-**What's in the closure?** Later, `native` calls it whenever something happens to your window. For now, you ignore that.
+</Hint>
 
 <Callout>`cargo run` needs [Rust](https://rust-lang.org/tools/install) on your computer. `recreate test` doesn't: it runs your code in Docker.</Callout>
 
 ## How it's tested
 
-The tester starts an app like this one and waits for a window. Then it closes the window, and the app has to end.
+The tester starts an app like this one and waits for a window. The window has to stay open.

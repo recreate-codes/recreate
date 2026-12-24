@@ -1,0 +1,77 @@
+---
+title: Handle a click
+order: 8
+module: A counter on the screen
+difficulty: easy
+slug: handle-a-click
+---
+
+So far, your window is a poster. In this stage it starts to listen: click it, and your terminal says `clicked`.
+
+## The app
+
+Add one line to the box:
+
+```rust
+.child("Count: 0")
+.on_click(|| println!("clicked"))
+```
+
+The app gives you a closure, and you call it later, when the click comes.
+
+## What to do
+
+1. In `app/element.rs`, let the box keep the closure:
+
+   ```rust
+   pub(crate) on_click: Option<Box<dyn Fn()>>,
+
+   pub fn on_click(self, listener: impl Fn() + 'static) -> Self;
+   ```
+
+   Each closure has its own type in Rust. `Box<dyn Fn()>` is a type for all of them: "something I can call".
+2. Which box was clicked? The one that's on the screen. So when you draw, keep the box in a field of `Running`.
+3. winit has an event for the mouse, `WindowEvent::MouseInput`. When the user clicks, call the closure of the box you kept, if it
+   has one.
+
+<Hint title="Hint 1: What's in the box before the first picture?">
+
+Nothing. Start with an empty `div()`.
+
+</Hint>
+
+<Hint title="Hint 2: My closure is called twice for each click">
+
+A click is two events: the button goes down, and comes up again. Only react when it comes up. The event has a field `state`, and then
+it's `ElementState::Released`.
+
+</Hint>
+
+<Hint title="Hint 3: How do I match only the left button?">
+
+You can write the values right into the pattern:
+
+```rust
+WindowEvent::MouseInput {
+    button: MouseButton::Left,
+    state: ElementState::Released,
+    ..
+} => {
+    // call the closure
+}
+```
+
+Import `ElementState` and `MouseButton` from `winit::event`.
+
+</Hint>
+
+<Hint title="Hint 4: How do I call a closure that's in an Option?">
+
+`if let Some(on_click) = &...` gets it out, and then you call it like a function: `on_click()`.
+
+</Hint>
+
+## How it's tested
+
+The tester clicks in the window a few times. Your framework has to call the closure once for each click, and
+never without one.

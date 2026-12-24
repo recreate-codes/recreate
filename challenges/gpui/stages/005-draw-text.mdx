@@ -1,0 +1,110 @@
+---
+title: Draw text
+order: 5
+module: A counter on the screen
+difficulty: medium
+slug: draw-text
+---
+
+Time for the counter to say something.
+
+![A blue window with "Count: 0" in the top left corner](/gpui/text.png)
+
+## The app
+
+Give the box a text and a text color:
+
+```rust
+fn render(&mut self) -> Div {
+    div()
+        .bg(rgb(0x1f6feb))
+        .text_color(rgb(0xffffff))
+        .child("Count: 0")
+}
+```
+
+## From a text to pixels
+
+Which pixels belong to a letter? A font knows the shapes, and the crate
+[cosmic-text](https://docs.rs/cosmic-text/0.19.0/cosmic_text/) turns them into pixels. GPUI uses it on Linux too.
+
+There's a font in your project, in `fonts/`. This loads it:
+
+```rust
+fn load_fonts() -> FontSystem {
+    let mut fonts = fontdb::Database::new();
+    fonts.load_font_data(include_bytes!("../fonts/IBMPlexSans-Regular.ttf").to_vec());
+    FontSystem::new_with_locale_and_db("en-US".into(), fonts)
+}
+```
+
+That's slow, so do it once, before the window opens. Keep the result in `Running`, next to a `SwashCache`, which remembers letters
+that were drawn before.
+
+## What to do
+
+1. Let the box remember both. In `app/element.rs`, add the fields `text: String` and `text_color: Rgba` to `Div`, and two
+   methods like `bg`:
+
+   ```rust
+   pub fn text_color(self, color: Rgba) -> Self;
+   pub fn child(self, text: impl Into<String>) -> Self;
+   ```
+
+   `impl Into<String>` lets the app pass a `"text"` or a `String`. Turn it into a `String` with `text.into()`.
+2. When you draw, fill the background first. Then put the text in a cosmic-text `Buffer`, with the size 30.
+3. Draw the buffer. cosmic-text calls your closure for each pixel that a letter touches. Give that pixel the text color.
+
+<Hint title="Hint 1: How do I make the buffer?">
+
+```rust
+let metrics = Metrics::new(font_size, font_size * 1.618); // the letters, and the line around them
+let mut text = Buffer::new(&mut self.fonts, metrics);
+text.set_text(&div.text, &Attrs::new(), Shaping::Advanced, None);
+```
+
+On a screen with very small pixels, the text has to be bigger. So the font size is `30.0` times
+`surface.window().scale_factor() as f32`. Ask for that before you get the pixels.
+
+</Hint>
+
+<Hint title="Hint 2: How do I draw it?">
+
+```rust
+let black = Color::rgb(0, 0, 0);
+text.draw(&mut self.fonts, &mut self.letters, black, |x, y, _, _, color| {
+    // a letter touches the pixel at x, y
+});
+```
+
+`black` doesn't matter, because you use your own color. But `color.a()` does. It says how much of the pixel is inside the
+letter, from 0 to 255. If it's more than 127, change the pixel.
+
+</Hint>
+
+<Hint title="Hint 3: Where in the list is the pixel at x, y?">
+
+The rows come one after the other. So you skip `y` whole rows, and then `x` pixels: `y * width + x`. A list wants a `usize`
+there.
+
+</Hint>
+
+<Hint title="Hint 4: My app panics, or letters show up on the other side">
+
+`x` and `y` can be outside the window, when the text doesn't fit. Leave those pixels out. You have to check four sides: `x` and `y`
+may not be below 0, and they have to be less than the width and the height.
+
+</Hint>
+
+<Hint title="Hint 5: What do I import?">
+
+```rust
+use cosmic_text::{Attrs, Buffer, Color, FontSystem, Metrics, Shaping, SwashCache, fontdb};
+```
+
+</Hint>
+
+## How it's tested
+
+The tester opens a window with random letters, in random colors. It counts the letters and checks their
+size, color and place. Then it makes the window smaller than the text, and your app must not crash.
