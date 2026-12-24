@@ -72,7 +72,7 @@ for (const challenge of [...challenges].sort()) {
     const text = texts.includes(`${slug}.md`) ? readFileSync(join(dir, challenge, `${slug}.md`), "utf8") : "";
     const [front, body] = splitFrontmatter(text);
     const html = (await marked.parse(body)) + stageCode(snapshots, slug, highlighter);
-    if (!html) continue;
+    if (!html && !front.video) continue;
     const out = { html };
     if (front.teaser) out.teaser = String(front.teaser);
     if (front.video) out.video = String(front.video);

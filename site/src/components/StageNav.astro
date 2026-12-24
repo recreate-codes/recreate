@@ -1,0 +1,62 @@
+---
+import Logo from "./Logo.astro";
+import type { Project } from "../lib/projects";
+// The list of every stage beside a stage page. It is the same for everyone;
+// the page's script marks the passed and current stages from synced progress.
+// On narrow screens it folds behind a button.
+const { project, slug } = Astro.props as { project: Project; slug: string };
+const { id, entry, stages, modules } = project;
+const d = entry.data;
+const order = stages.find((s) => s.data.slug === slug)?.data.order;
+---
+<aside class="stage-side" data-stage-side>
+  <div class="side-head">
+    <a class="side-title" href={`/${id}`}>
+      {d.icon && <span class="icon-box"><Logo name={d.icon} size={20} /></span>}
+      <span>{d.system ? `Build ${d.system}` : d.title}</span>
+    </a>
+    <div class="side-progress" data-side-progress hidden>
+      <div class="bar"><span data-side-bar></span></div>
+      <span data-side-count></span>
+    </div>
+    <button type="button" class="side-toggle" aria-expanded="false" aria-controls="stage-nav" data-side-toggle>
+      <span>All stages</span><span class="muted">{order} of {stages.length} ▾</span>
+    </button>
+  </div>
+  <nav id="stage-nav" class="side-nav" aria-label="Stages" data-side-nav>
+    {modules.map((m) => (
+      <section>
+        <h2>{m.name}</h2>
+        <ol>
+          {m.stages.map((s) => (
+            <li>
+              <a href={`/${id}/${s.data.slug}`} data-side-stage={s.data.slug} aria-current={s.data.slug === slug ? "page" : undefined}>
+                <span class="side-dot" aria-hidden="true">{s.data.order}</span>
+                <span class="side-name">{s.data.title}</span>
+                <span class="sr-only" data-side-state></span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </section>
+    ))}
+  </nav>
+  <script is:inline>
+    // Runs before the first paint, so the list doesn't jump to the open stage.
+    (() => {
+      const nav = document.querySelector("[data-side-nav]");
+      const open = nav.querySelector('[aria-current="page"]');
+      if (open) nav.scrollTop = open.getBoundingClientRect().top - nav.getBoundingClientRect().top - nav.clientHeight / 2;
+    })();
+  </script>
+</aside>
+
+<script>
+  const side = document.querySelector<HTMLElement>("[data-stage-side]")!;
+  const toggle = side.querySelector<HTMLButtonElement>("[data-side-toggle]")!;
+  toggle.addEventListener("click", () => {
+    const open = side.classList.toggle("is-open");
+    toggle.setAttribute("aria-expanded", String(open));
+    if (open) side.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  });
+</script>

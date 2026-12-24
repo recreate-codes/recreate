@@ -1,97 +1,181 @@
 ---
-import { getCollection, render } from "astro:content";
+import { render } from "astro:content";
 import Base from "../../layouts/Base.astro";
 import Callout from "../../components/Callout.astro";
 import Hint from "../../components/Hint.astro";
+import StageNav from "../../components/StageNav.astro";
+import { getProjects, cap } from "../../lib/projects";
 
 export async function getStaticPaths() {
-  const all = (await getCollection("stages")).sort((a, b) => a.data.order - b.data.order);
-  return all.map((entry) => {
-    const challenge = entry.id.split("/")[0];
-    const siblings = all.filter((s) => s.id.startsWith(`${challenge}/`));
-    const i = siblings.indexOf(entry);
-    return {
-      params: { challenge, stage: entry.data.slug },
-      props: { entry, prev: siblings[i - 1], next: siblings[i + 1], total: siblings.length },
-    };
-  });
+  return (await getProjects()).flatMap((project) =>
+    project.stages.map((entry, i) => ({
+      params: { challenge: project.id, stage: entry.data.slug },
+      props: { project, entry, prev: project.stages[i - 1], next: project.stages[i + 1] },
+    })),
+  );
 }
-const { entry, prev, next, total } = Astro.props;
+const { project, entry, prev, next } = Astro.props;
 const { challenge } = Astro.params;
-const challengeEntry = (await getCollection("challenges")).find((c) => c.id.startsWith(`${challenge}/`));
+const total = project.stages.length;
+const { title, system } = project.entry.data;
 const { Content } = await render(entry);
 ---
-<Base title={entry.data.title} app>
-  <div class="crumb">
-    <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{challengeEntry?.data.system ?? challengeEntry?.data.title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
+<Base title={entry.data.title} wide app full>
+  <div class="stage-layout">
+    <StageNav project={project} slug={entry.data.slug} />
+    <main class="stage-main">
+    <div class="crumb">
+      <a href="/catalog">Catalog</a> / <a href={`/${challenge}`}>{system ?? title}</a> / {entry.data.module && <>{entry.data.module} / </>}Stage {entry.data.order} of {total}
+    </div>
+    <h1>{entry.data.title}</h1>
+    <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{cap(entry.data.difficulty)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
+    <div class="tabs" role="tablist" aria-label="Stage">
+      <button type="button" role="tab" id="tab-instructions" aria-controls="panel-instructions" aria-selected="true" data-tab="instructions">Instructions</button>
+      <button type="button" role="tab" id="tab-editorial" aria-controls="panel-editorial" aria-selected="false" tabindex="-1" data-tab="editorial">Editorial <span class="pro-badge">PRO</span></button>
+      <button type="button" role="tab" id="tab-video" aria-controls="panel-video" aria-selected="false" tabindex="-1" data-tab="video">Video <span class="tab-long">solution</span> <span class="pro-badge">PRO</span></button>
+    </div>
+    <div role="tabpanel" id="panel-instructions" aria-labelledby="tab-instructions" data-panel="instructions">
+      <Content components={{ Callout, Hint }} />
+    </div>
+    {["editorial", "video"].map((kind) => (
+      <div role="tabpanel" id={`panel-${kind}`} aria-labelledby={`tab-${kind}`} data-panel={kind} hidden>
+        <p class="muted" data-sol-note>Loading…</p>
+        <div class={kind === "video" ? "solution-video" : "solution-body"} data-sol-content hidden></div>
+        <div class="solution-lock" data-sol-lock hidden>
+          <p class="solution-teaser" data-sol-teaser hidden></p>
+          <p>{kind === "video" ? "Watch this stage being solved, step by step." : "A written walkthrough of this stage, step by step."}</p>
+          <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
+        </div>
+      </div>
+    ))}
+    <nav class="pager">
+      {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
+      {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
+    </nav>
+    </main>
   </div>
-  <h1>{entry.data.title}</h1>
-  <p class="stage-meta"><span class={`chip diff-${entry.data.difficulty}`}>{entry.data.difficulty[0].toUpperCase() + entry.data.difficulty.slice(1)}</span><span class="chip chip-done" data-badge="done" hidden>✓ Completed</span><span class="chip chip-now" data-badge="current" hidden>Your current stage</span></p>
-  <Content components={{ Callout, Hint }} />
-  <section class="solution" data-solution hidden>
-    <div class="solution-head"><h2>Solution</h2><span class="pro-badge">PRO</span></div>
-    <div class="solution-body" data-sol-body hidden>
-      <div class="solution-video" data-sol-video hidden></div>
-      <div data-sol-html></div>
-    </div>
-    <div class="solution-lock" data-sol-lock hidden>
-      <p class="solution-teaser" data-sol-teaser hidden></p>
-      <p data-sol-what>A written walkthrough of this stage, step by step.</p>
-      <a class="btn btn-blue btn-sm" href="/#pricing" data-sol-cta>Unlock with Pro</a>
-    </div>
-  </section>
-  <nav class="pager">
-    {prev ? <a href={`/${challenge}/${prev.data.slug}`}>← {prev.data.title}</a> : <span />}
-    {next ? <a href={`/${challenge}/${next.data.slug}`}>{next.data.title} →</a> : <span />}
-  </nav>
   <div hidden data-stage-page data-challenge={challenge} data-slug={entry.data.slug} data-order={entry.data.order}></div>
   <script>
-    import { progress, pickAttempt, signInURL } from "../../lib/account";
+    import { progress, pickAttempt, signInURL, cap, type Attempt } from "../../lib/account";
     const d = document.querySelector<HTMLElement>("[data-stage-page]")!.dataset;
 
-    // The Solution section. Pages are the same for everyone; the Worker sends
-    // the editorial only to Pro users. No editorial yet: the section stays hidden.
-    (async () => {
-      const box = document.querySelector<HTMLElement>("[data-solution]")!;
-      const q = (s: string) => box.querySelector<HTMLElement>(s)!;
-      let r: Response;
-      try {
-        r = await fetch(`/api/pro/editorial?challenge=${encodeURIComponent(d.challenge!)}&stage=${encodeURIComponent(d.slug!)}`);
-      } catch {
-        return;
+    // ---------- tabs ----------
+    // The open tab is in the address (#editorial, #video), so it can be linked
+    // to and survives signing in.
+    const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab]")];
+    const panel = (name: string) => document.querySelector<HTMLElement>(`[data-panel="${name}"]`)!;
+    let videoSrc: string | undefined;
+
+    function openTab(name: string) {
+      for (const t of tabs) {
+        const on = t.dataset.tab === name;
+        t.setAttribute("aria-selected", String(on));
+        t.tabIndex = on ? 0 : -1;
+        panel(t.dataset.tab!).hidden = !on;
       }
-      const data = await r.json().catch(() => ({}));
-      if (r.ok) {
-        q("[data-sol-html]").innerHTML = data.html;
-        if (data.video) {
-          const frame = Object.assign(document.createElement("iframe"), { src: data.video.iframe, title: "Video solution", loading: "lazy" });
-          frame.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";
-          frame.allowFullscreen = true;
-          q("[data-sol-video]").append(frame);
-          q("[data-sol-video]").hidden = false;
+      if (name === "video") loadVideo();
+    }
+    // The player loads when its tab is first opened.
+    function loadVideo() {
+      const box = panel("video").querySelector<HTMLElement>("[data-sol-content]")!;
+      if (!videoSrc || box.childElementCount) return;
+      const frame = Object.assign(document.createElement("iframe"), { src: videoSrc, title: "Video solution" });
+      frame.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture";
+      frame.allowFullscreen = true;
+      box.append(frame);
+    }
+    function fromHash() {
+      const name = location.hash.slice(1);
+      openTab(name === "editorial" || name === "video" ? name : "instructions");
+    }
+    tabs.forEach((t, i) => {
+      t.addEventListener("click", () => {
+        const name = t.dataset.tab!;
+        history.replaceState(null, "", name === "instructions" ? location.pathname + location.search : `#${name}`);
+        openTab(name);
+      });
+      t.addEventListener("keydown", (e) => {
+        const to = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+        if (to === undefined) return;
+        e.preventDefault();
+        const target = tabs[(to + tabs.length) % tabs.length];
+        target.focus();
+        target.click();
+      });
+    });
+    addEventListener("hashchange", fromHash);
+    fromHash();
+
+    // ---------- editorial and video ----------
+    // Pages are the same for everyone; the Worker sends the solution only to
+    // Pro users.
+    function note(kind: string, text: string) {
+      panel(kind).querySelector("[data-sol-note]")!.textContent = text;
+    }
+    function reveal(kind: string, part: string) {
+      panel(kind).querySelector<HTMLElement>("[data-sol-note]")!.hidden = true;
+      const e = panel(kind).querySelector<HTMLElement>(part)!;
+      e.hidden = false;
+      return e;
+    }
+    (async () => {
+      const none = { editorial: "There's no editorial for this stage yet.", video: "There's no video for this stage yet." };
+      const r = await fetch(`/api/pro/editorial?challenge=${encodeURIComponent(d.challenge!)}&stage=${encodeURIComponent(d.slug!)}`).catch(() => null);
+      const data = await r?.json().catch(() => null);
+      const failed = !r || !data || ![200, 402, 404].includes(r.status);
+      const has = { editorial: false, video: false };
+      if (r?.status === 200 && data) {
+        has.editorial = !!data.html;
+        has.video = !!data.video;
+        if (has.editorial) reveal("editorial", "[data-sol-content]").innerHTML = data.html;
+        if (has.video) {
+          videoSrc = data.video.iframe;
+          reveal("video", "[data-sol-content]");
+          if (!panel("video").hidden) loadVideo();
         }
-        q("[data-sol-body]").hidden = false;
-      } else if (r.status === 402) {
-        if (data.teaser) {
-          q("[data-sol-teaser]").textContent = data.teaser;
-          q("[data-sol-teaser]").hidden = false;
+      } else if (r?.status === 402 && data) {
+        has.editorial = data.has_text;
+        has.video = data.has_video;
+        for (const kind of ["editorial", "video"] as const) {
+          if (!has[kind]) continue;
+          const lock = reveal(kind, "[data-sol-lock]");
+          if (kind === "editorial" && data.teaser) {
+            const teaser = lock.querySelector<HTMLElement>("[data-sol-teaser]")!;
+            teaser.textContent = data.teaser;
+            teaser.hidden = false;
+          }
+          if (!data.signed_in) {
+            const cta = lock.querySelector<HTMLAnchorElement>("[data-sol-cta]")!;
+            cta.textContent = "Sign in to unlock";
+            cta.href = signInURL(`${location.pathname}#${kind}`);
+          }
         }
-        q("[data-sol-what]").textContent = data.has_video
-          ? "A video solution and a written walkthrough of this stage, step by step."
-          : "A written walkthrough of this stage, step by step.";
-        if (!data.signed_in) {
-          const cta = q("[data-sol-cta]") as HTMLAnchorElement;
-          cta.textContent = "Sign in to unlock";
-          cta.href = signInURL();
-        }
-        q("[data-sol-lock]").hidden = false;
-      } else return;
-      box.hidden = false;
+      }
+      for (const kind of ["editorial", "video"] as const) {
+        if (!has[kind]) note(kind, failed ? "This couldn't be loaded. Reload the page to try again." : none[kind]);
+      }
     })();
 
+    // ---------- progress ----------
+    function markStages(a: Attempt) {
+      const done = new Set(a.completed.map((c) => c.slug));
+      const rows = [...document.querySelectorAll<HTMLElement>("[data-side-stage]")];
+      rows.forEach((row, i) => {
+        const passed = done.has(row.dataset.sideStage!);
+        const current = !passed && !a.finished_at && i === a.current_stage - 1;
+        row.classList.toggle("is-done", passed);
+        row.classList.toggle("is-current", current);
+        row.querySelector("[data-side-state]")!.textContent = passed ? "Completed" : current ? "Your current stage" : "";
+      });
+      const box = document.querySelector<HTMLElement>("[data-side-progress]")!;
+      box.querySelector<HTMLElement>("[data-side-bar]")!.style.width = `${Math.round((done.size / rows.length) * 100)}%`;
+      box.querySelector("[data-side-count]")!.textContent = `${done.size} of ${rows.length} passed in ${cap(a.language)}`;
+      box.hidden = false;
+    }
     progress(d.challenge).then((attempts) => {
       const a = attempts && pickAttempt(attempts, d.challenge!);
       if (!a) return;
+      markStages(a);
       if (a.completed.some((c) => c.slug === d.slug)) document.querySelector<HTMLElement>('[data-badge="done"]')!.hidden = false;
       else if (!a.finished_at && a.current_stage === Number(d.order)) document.querySelector<HTMLElement>('[data-badge="current"]')!.hidden = false;
     });

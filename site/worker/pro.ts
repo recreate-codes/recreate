@@ -18,7 +18,7 @@ export async function editorial(req: Request, env: Env, url: URL, auth: Auth | n
   const obj = await env.PRO.get(`editorials/${challenge}/${slug}.json`);
   if (!obj) throw new HttpError(404, "There's no solution for this stage yet.");
   const ed = (await obj.json()) as Editorial;
-  const preview = { teaser: ed.teaser ?? null, has_video: !!ed.video, signed_in: !!auth };
+  const preview = { teaser: ed.teaser ?? null, has_text: !!ed.html, has_video: !!ed.video, signed_in: !!auth };
   if (!auth) throw new HttpError(402, "Sign in and go Pro to read the solution.", preview);
   if (!(await isPro(env, auth.user))) throw new HttpError(402, "The solution is part of Pro.", preview);
   return json({ html: ed.html, video: ed.video ? await streamEmbed(env, ed.video) : null }, 200, { "cache-control": "private, no-store" });

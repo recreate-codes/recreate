@@ -8,7 +8,8 @@ import "../styles.css";
 import Mark from "../components/Mark.astro";
 import Account from "../components/Account.astro";
 // app: the catalog, project and stage pages, which get a header with no menu.
-const { title, description, wide = false, app = false } = Astro.props;
+// full: the header spans the window, for pages with a sidebar.
+const { title, description, wide = false, app = false, full = false } = Astro.props;
 const desc = description ?? "Rebuild the software you rely on, from an empty file, in your own language. Free, and tested on your own machine.";
 ---
 <!doctype html>
@@ -23,7 +24,7 @@ const desc = description ?? "Rebuild the software you rely on, from an empty fil
   </head>
   <body>
     <header class="top">
-      <div class={app ? "top-inner top-app" : "top-inner"}>
+      <div class:list={["top-inner", { "top-app": app, "top-full": full }]}>
         <a class="logo" href="/" aria-label="re:Create home"><Mark size={36} /><span>re<span class="colon">:</span>Create</span></a>
         {app ? (
           <Account />

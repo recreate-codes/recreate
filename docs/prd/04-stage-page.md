@@ -11,7 +11,7 @@
 
 One page per stage. It teaches one small idea, spells out the protocol details exactly, says
 what to build, and says exactly how it will be tested. It also shows the learner's status for this
-stage and, if the stage has one, a Pro **Solution** section.
+stage, a list of all the stages, and tabs for the Pro editorial and video solution.
 
 ## Goals
 
@@ -34,11 +34,16 @@ stage and, if the stage has one, a Pro **Solution** section.
 - Stage content, written in a set order: what the feature is → the protocol, with exact bytes in
   code blocks → "What to do" → "How it's tested". Callout boxes hold tips. `<Hint title="...">` boxes hold
   help that is closed until the learner opens it.
-- **Solution** section (only when the stage has an editorial), with a PRO badge:
-  - **Pro**: the written walkthrough with highlighted code, and a video player above it when there's a video.
-  - **Free, signed in**: a lock box with an optional one-line teaser, "A video solution and a written
-    walkthrough of this stage, step by step." (or the written-only version), and **Unlock with Pro** → pricing.
-  - **Signed out**: the same, but the button says **Sign in to unlock** and comes back here after sign-in.
+- **Stage list** on the left: every stage of the challenge, grouped by module, with the open stage
+  highlighted and scrolled into view. Signed in, passed stages have a check mark, the current stage has a
+  blue ring, and the top shows "N of M passed in <language>". On narrow screens the list folds behind an
+  **All stages** button.
+- Three tabs under the title: **Instructions**, **Editorial** and **Video solution** (the last two with a PRO
+  badge). The open tab is in the address (`#editorial`, `#video`). Editorial and Video each show:
+  - **Pro**: the written walkthrough with highlighted code, or the video player.
+  - **Free, signed in**: a lock box (with the optional one-line teaser on Editorial) and **Unlock with Pro** → pricing.
+  - **Signed out**: the same, but the button says **Sign in to unlock** and comes back to the same tab after sign-in.
+  - **Nothing published**: "There's no editorial for this stage yet." or "There's no video for this stage yet."
 - Pager: "← previous stage title" and "next stage title →".
 
 ## Requirements
@@ -48,13 +53,14 @@ stage and, if the stage has one, a Pro **Solution** section.
 | SP-1 | Pages are static and the same for everyone. Personal and paid content loads after the page | No paid content in the HTML or the public repo |
 | SP-2 | Opening a stage page records it in this browser as the last stage read for that challenge | It's used by Resume on the project page |
 | SP-3 | Completed / current status comes from the same attempt the project page shows | |
-| SP-4 | The Solution section is hidden when the stage has no editorial, or the request fails | There's never an empty Solution box |
+| SP-4 | Editorial and Video say so when the stage has none, or the request fails | There's never an empty tab, or a lock box with nothing behind it |
 | SP-5 | Solution text and video are only sent to Pro users, and the video link expires after 4 hours | A copied video link stops working |
-| SP-6 | The lock box says whether a video exists, so free users know what they'd get | |
+| SP-6 | Free users see a lock box only on the tabs that have content, so they know what they'd get | |
 | SP-7 | Previous and next links stay within the same challenge, in stage order | There's no previous link on stage 1 and no next link on the last stage |
 
 ## Edge cases
 
+- A video keeps playing when the learner switches to Instructions, so they can follow along.
 - The learner finished the challenge: there's no "current stage" badge, only Completed.
 - Pro ends while the page is open: the next load shows the lock box.
 - Video signing isn't set up on the server: the written editorial still shows, without the video.

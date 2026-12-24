@@ -155,6 +155,7 @@ async function billingChecks() {
     assert.equal(r.status, 402);
     assert.equal(r.data.teaser, "Read the request, ignore it, and write one fixed reply.");
     assert.equal(r.data.has_video, true);
+    assert.equal(r.data.has_text, true);
     assert.ok(!JSON.stringify(r.data).includes("PONG"), "free users never get the editorial body");
     assert.equal((await call("GET", "/api/pro/editorial?challenge=kv&stage=bind-to-a-port", { as })).status, 404, "no editorial yet");
     assert.equal((await call("GET", "/api/pro/editorial?challenge=kv&stage=nope", { as })).status, 404);

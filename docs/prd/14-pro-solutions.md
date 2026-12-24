@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Area | Pro content |
-| Where | The Solution section on each stage page |
+| Where | The Editorial and Video solution tabs on each stage page |
 | Status | Shipped (4308485) |
 | Related | [Stage page](04-stage-page.md), [Pro plans and billing](13-pro-plans-and-billing.md) |
 
@@ -28,7 +28,7 @@ kept private and is never part of the public site or repository.
 ## Experience
 
 See [Stage page](04-stage-page.md) for the three states (Pro, free, signed out). The video plays in an
-embedded player (fullscreen and picture-in-picture allowed) above the text.
+embedded player (fullscreen and picture-in-picture allowed) in its own tab.
 
 A solution can also show how the code grows. Below the text come two parts: what this stage changed
 compared with the stage before (or the starter code), file by file as a diff, and all the code after
@@ -48,8 +48,8 @@ this stage, folded.
 | ID | Requirement | Acceptance criteria |
 | --- | --- | --- |
 | SOL-1 | Editorials are only sent to signed-in Pro learners, checked on every request | |
-| SOL-2 | Signed-out and free learners get the teaser, whether there's a video, and whether they're signed in, so the lock box can show the right button | |
-| SOL-3 | A stage with no editorial shows no Solution section | |
+| SOL-2 | Signed-out and free learners get the teaser, whether there's an editorial and a video, and whether they're signed in, so the lock box can show the right button | |
+| SOL-3 | A stage with no editorial or video says so in that tab. A stage can have a video without text | |
 | SOL-4 | Video links are signed for that one video and expire after **4 hours**, with no per-view call to the video service | |
 | SOL-5 | If video signing isn't set up, the written editorial still shows, without the video | |
 | SOL-6 | Responses with paid content aren't cached by browsers or proxies | |
