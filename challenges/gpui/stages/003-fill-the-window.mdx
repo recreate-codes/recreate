@@ -29,6 +29,9 @@ fn main() {
 A picture is a long list of pixels, row by row, and each pixel is a number such as `0x1f6feb`. The crate
 [softbuffer](https://docs.rs/softbuffer/0.4.8/softbuffer/) gives you that list for a window. It calls it a **surface**.
 
+Use the docs behind that link. The examples in softbuffer's GitHub repository are for a version that isn't out yet, and they
+won't compile here.
+
 When do you fill it? When winit says so. It sends the event `RedrawRequested` when the window needs a picture.
 
 ## What to do
@@ -51,15 +54,16 @@ When do you fill it? When winit says so. It sends the event `RedrawRequested` wh
 
 <Hint title="Hint 1: How do I make a surface?">
 
-The surface and softbuffer's `Context` both need the window. An `Rc` gives it more than one owner:
+softbuffer needs two things. The **display** is the connection to the system that shows windows, and it goes in a `Context`. The
+**window** is where the pixels go, and the surface keeps it:
 
 ```rust
-let window = Rc::new(/* the window */);
-let context = softbuffer::Context::new(window.clone()).unwrap();
+let window = /* the window */;
+let context = softbuffer::Context::new(event_loop.owned_display_handle()).unwrap();
 let surface = Surface::new(&context, window).unwrap();
 ```
 
-The type of the field is `Option<Surface<Rc<Window>, Rc<Window>>>`. `surface.window()` gives you the window back.
+The type of the field is `Option<Surface<OwnedDisplayHandle, Window>>`. `surface.window()` gives you the window back.
 
 </Hint>
 
