@@ -1,7 +1,7 @@
 ---
 title: Add them up
 order: 23
-module: Two counters and a total
+module: A real button
 difficulty: easy
 slug: add-them-up
 ---
@@ -30,10 +30,8 @@ div()
             .child(self.left.clone())
             .child(self.right.clone()),
     )
-    .child(div().gap(32.0).child(format!("Total: {total}")))
+    .child(format!("Total: {total}"))
 ```
-
-The last line has a box around the text, because more texts will come next to it.
 
 ## What to do
 
@@ -57,3 +55,12 @@ Notice what you didn't write: nobody tells the total to change. It's added up ag
 ## How it's tested
 
 The tester clicks both counters, and compares the total each time.
+
+## What you have now
+
+Buttons that you'd find in a real app, and a window that's made of parts. A button is a function that makes a box. A counter is a
+view with its own data, and you can use it as often as you like. Your framework places them all, and knows which one was clicked.
+Apps for the real GPUI are made in the same way.
+
+And that's the end of the counter. It has taught you what it can. Next, you'll use your framework for an app that you might really
+want: a list of tasks.

@@ -34,7 +34,6 @@ type stage struct {
 const (
 	modCounter = "A counter on the screen"
 	modButton  = "A real button"
-	modTotal   = "Two counters and a total"
 )
 
 // mouseStage is the first stage where a box looks different under the mouse: "light-it-up".
@@ -66,13 +65,8 @@ var stages = []stage{
 	{"show-the-press", "Show the press", modButton, showThePress},
 	{"change-your-mind", "Change your mind", modButton, changeYourMind},
 	{"add-a-minus-button", "Add a minus button", modButton, addAMinusButton},
-	{"use-a-view-twice", "Use a view twice", modTotal, useAViewTwice},
-	{"add-them-up", "Add them up", modTotal, addThemUp},
-	{"count-every-click", "Count every click", modTotal, countEveryClick},
-	{"remember-the-highest", "Remember the highest", modTotal, rememberTheHighest},
-	{"start-again", "Start again", modTotal, startAgain},
-	{"say-what-happened", "Say what happened", modTotal, sayWhatHappened},
-	{"stop-listening", "Stop listening", modTotal, stopListening},
+	{"use-a-view-twice", "Use a view twice", modButton, useAViewTwice},
+	{"add-them-up", "Add them up", modButton, addThemUp},
 }
 
 func stageNumber(name string, fallback int) int {

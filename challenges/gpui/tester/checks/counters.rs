@@ -1,4 +1,4 @@
-//! The two counters that the apps of the third module show.
+//! The two counters that the apps with a view in a view show.
 
 use gpui::{App, Context, Div, Entity, Render, rgb}; //@22+
 use gpui::{App, Context, Entity, IntoElement, Render, Window, prelude::*, rgb}; //@real

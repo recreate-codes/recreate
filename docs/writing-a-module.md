@@ -40,6 +40,13 @@ The same ideas in two systems:
 | What breaks it | `ECHO` needs the argument, so now you parse | Rust refuses, because two owners need the counter |
 | What the test does | Sends commands and reads the replies | Clicks and looks at the pixels |
 
+## Every idea needs a reason
+
+Never start from an idea of the real system and look for a reason to teach it. Ask where the learner's program gets stuck without
+it. If a simpler way works, use that. The idea comes later, when something needs it, or never.
+
+To check a stage, solve its problem without the new idea. If that's easy, the learner will wonder why they didn't.
+
 ## What to avoid
 
 | Mistake | What happens |
@@ -48,6 +55,7 @@ The same ideas in two systems:
 | A first stage with many files or ideas | The learner gives up before the first result |
 | Names and types "for later" | One unused name is enough to confuse a beginner |
 | Ready-made code for the hard part | The learner skips what they came for |
+| A feature that's only there to teach an idea | A click count and a highest total, so that a counter needs events. Nobody wants them, and it shows |
 | Every detail of the real system | It asks for things that nothing needs yet |
 
 ## Plan the module

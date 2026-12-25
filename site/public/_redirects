@@ -1,0 +1,11 @@
+# Stages that were taken out. Projects that were made before still link to them.
+/gpui/count-every-click /gpui/ 302
+/gpui/count-every-click/ /gpui/ 302
+/gpui/remember-the-highest /gpui/ 302
+/gpui/remember-the-highest/ /gpui/ 302
+/gpui/start-again /gpui/ 302
+/gpui/start-again/ /gpui/ 302
+/gpui/say-what-happened /gpui/ 302
+/gpui/say-what-happened/ /gpui/ 302
+/gpui/stop-listening /gpui/ 302
+/gpui/stop-listening/ /gpui/ 302

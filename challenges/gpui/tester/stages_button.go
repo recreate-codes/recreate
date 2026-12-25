@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"slices"
 )
 
 // The stages of the second module, "A real button".
@@ -487,6 +488,63 @@ func addAMinusButton(r *run) error {
 	return nil
 }
 
+func useAViewTwice(r *run) error {
+	p := r.pair()
+	r.logf("> show a view with two counters in it, at %d and %d", p.left, p.right)
+	if err := p.start(); err != nil {
+		return err
+	}
+	if err := p.find(); err != nil {
+		return err
+	}
+	r.logf("< two counters, side by side")
+	for _, name := range []string{"left", "right"} {
+		if name == "left" {
+			p.left++
+		} else {
+			p.right++
+		}
+		p.click(name)
+		want := fmt.Sprintf("%s is now %d", name, map[string]int{"left": p.left, "right": p.right}[name])
+		if got := r.app.next("", reactTime); got != want {
+			if got == "" {
+				return r.notCalled()
+			}
+			return fmt.Errorf("expected %q, but %q", want, got)
+		}
+		if err := p.looksLike(fmt.Sprintf("%d and %d", p.left, p.right)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func addThemUp(r *run) error {
+	p := r.pair()
+	r.logf("> two counters at %d and %d, and their total", p.left, p.right)
+	if err := p.start(); err != nil {
+		return err
+	}
+	if err := p.find(); err != nil {
+		return err
+	}
+	if err := r.showed("total", p.left+p.right); err != nil {
+		return err
+	}
+	for _, name := range []string{"right", "left", "left"} {
+		if name == "left" {
+			p.left++
+		} else {
+			p.right++
+		}
+		p.click(name)
+		if err := r.showed("total", p.left+p.right); err != nil {
+			return err
+		}
+	}
+	return p.looksLike(fmt.Sprintf("%d, %d and \"Total: %d\"", p.left, p.right, p.left+p.right))
+}
+
 // button starts this stage's app, which has one button, and finds it.
 func (r *run) button(color rgb, padding int, more ...string) (box image.Rectangle, background rgb, err error) {
 	background, foreground := r.colors()
@@ -593,4 +651,107 @@ func (r *run) vivid(n int) []rgb {
 		colors = append(colors, c)
 	}
 	return colors
+}
+
+// pair is an app with two counters, and what they show now.
+type pair struct {
+	r           *run
+	background  rgb
+	colors      []string
+	left, right int
+	// Where the buttons of the counters are.
+	leftAt, rightAt image.Point
+	leftColor       rgb
+	rightColor      rgb
+}
+
+func (r *run) pair() *pair {
+	background, foreground := r.colors()
+	colors := r.vivid(2)
+	return &pair{
+		r: r, background: background, leftColor: colors[0], rightColor: colors[1],
+		colors: []string{env("BG", background), env("FG", foreground), env("LEFT_COLOR", colors[0]),
+			env("RIGHT_COLOR", colors[1]), fmt.Sprintf("GAP=%d", 40+r.rand.Intn(80))},
+		left: 10 + r.rand.Intn(40), right: 60 + r.rand.Intn(30),
+	}
+}
+
+// start starts the app with the counts that the pair has now.
+func (p *pair) start(more ...string) error {
+	p.r.screen.moveMouse(1, 1)
+	return p.r.start(slices.Concat(p.colors, []string{fmt.Sprintf("LEFT=%d", p.left), fmt.Sprintf("RIGHT=%d", p.right)}, more)...)
+}
+
+// find waits until both counters are there, side by side.
+func (p *pair) find() error {
+	pause()
+	_, err := p.r.see(reactTime, func(pic *picture) error {
+		left, right := pic.box(p.leftColor), pic.box(p.rightColor)
+		if left.Empty() || right.Empty() {
+			return fmt.Errorf("expected two counters, one with a button in %v and one in %v, but at least one is missing", p.leftColor, p.rightColor)
+		}
+		if left.Min.Y != right.Min.Y || left.Max.X >= right.Min.X {
+			return fmt.Errorf("expected the counters side by side, but their buttons are at x %d, y %d and at x %d, y %d",
+				left.Min.X, left.Min.Y, right.Min.X, right.Min.Y)
+		}
+		p.leftAt, p.rightAt = middle(left), middle(right)
+		return nil
+	})
+	return err
+}
+
+func middle(box image.Rectangle) image.Point { return box.Min.Add(box.Size().Div(2)) }
+
+// click clicks the button of one counter.
+func (p *pair) click(name string) {
+	p.r.logf("> click on the %s counter", name)
+	at := p.leftAt
+	if name == "right" {
+		at = p.rightAt
+	}
+	p.r.clickAt(at)
+	p.r.moveTo(image.Pt(1, 1))
+}
+
+// looksLike checks that the window looks as if the app had just started with
+// these counts.
+func (p *pair) looksLike(what string, more ...string) error {
+	pause()
+	got, err := p.r.see(reactTime, func(pic *picture) error { return onBackground(pic, p.background) })
+	if err != nil {
+		return err
+	}
+	if err := p.start(more...); err != nil {
+		return err
+	}
+	if err := p.find(); err != nil {
+		return err
+	}
+	if _, err := p.r.see(reactTime, func(pic *picture) error {
+		if !pic.equal(got) {
+			return fmt.Errorf("expected the window to show %s, like an app that starts with that", what)
+		}
+		return nil
+	}); err != nil {
+		return err
+	}
+	p.r.logf("< the window shows %s", what)
+	return nil
+}
+
+// showed waits until the last thing the view rendered is this number.
+func (r *run) showed(name string, want int) error {
+	line := fmt.Sprintf("%s %d", name, want)
+	last := ""
+	if !eventually(reactTime, func() bool {
+		last = r.app.last(name + " ")
+		return last == line || r.app.ended()
+	}) || last != line {
+		if r.app.ended() {
+			return errors.New("the app ended" + r.app.how())
+		}
+		return fmt.Errorf("expected the view to show %q, but it shows %q", line, last)
+	}
+	r.logf("< %s", line)
+	return nil
 }

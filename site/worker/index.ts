@@ -12,6 +12,7 @@ import {
 } from "./http";
 import { billingCheckout, billingInfo, billingPortal, billingSession, cancelAllForDeletion, grantDevPro, stripeWebhook } from "./billing";
 import { editorial, listSubmissions, readSubmission, removeSubmissionFiles, submit } from "./pro";
+import { withStages, type Attempt } from "./progress";
 
 export type { Env };
 
@@ -427,11 +428,11 @@ async function progress(req: Request, env: Env, url: URL): Promise<Response> {
     if (!byProject.has(c.project_id)) byProject.set(c.project_id, []);
     byProject.get(c.project_id)!.push({ slug: c.slug, at: c.completed_at });
   }
+  const challenges = await manifest(env, req);
   return json({
-    attempts: (attempts.results as Record<string, unknown>[]).map((a) => ({
-      ...a,
-      completed: (byProject.get(a.project_id as string) ?? []).sort((x, y) => x.at - y.at),
-    })),
+    attempts: (attempts.results as Attempt[]).map((a) =>
+      withStages(a, (byProject.get(a.project_id) ?? []).sort((x, y) => x.at - y.at), challenges[a.challenge]?.stages),
+    ),
   });
 }
 
