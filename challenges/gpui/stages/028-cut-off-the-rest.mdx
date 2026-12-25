@@ -1,0 +1,77 @@
+---
+title: Cut off the rest
+order: 28
+module: A list of tasks
+difficulty: medium
+slug: cut-off-the-rest
+---
+
+Try a longer task: "Ask Sam for the recipe of the cake that we had last summer".
+
+![The long task pushes its button out of the window, and its checkbox is only a thin line](/gpui/squeezed.png)
+
+The text needs so much space that nothing is left for the others. The button is outside the window, and you can't even delete the
+task anymore. The checkbox is squeezed until you can hardly see it.
+
+The title should only get the space that's left. What doesn't fit is cut off.
+
+![The long task ends before its button now, and its checkbox is a square again](/gpui/cut.png)
+
+## The app
+
+```rust
+div()
+    .flex_1()
+    .overflow_hidden()
+    .when(task.done, |title| title.line_through())
+    .child(task.title.clone())
+```
+
+## What to do
+
+```rust
+pub fn overflow_hidden(self) -> Self;
+```
+
+This has two halves:
+
+1. **Taffy has to know.** Usually, it never makes a box smaller than what's in it. With `overflow` in the style, it does.
+2. **You have to stop drawing.** taffy only finds the places. Your code still draws the whole text, over the button and further.
+
+For the second half, give each box a **mask**: the part of the window where you can see it. For the big box, that's the whole
+window. If a box has `overflow_hidden`, everything in it can only be seen inside that box. Then change all your loops that
+draw pixels, so that they stay inside the mask: the background, the letters, and the line through them.
+
+<Hint title="Hint 1: What does taffy need?">
+
+`style.overflow` has a value for each direction: `Point { x: Overflow::Hidden, y: Overflow::Hidden }`. Both types come from taffy.
+
+</Hint>
+
+<Hint title="Hint 2: How do I store a mask?">
+
+taffy has a type for four sides: `Rect<f32>`, with `left`, `right`, `top` and `bottom`. Hand it from each box to the ones in it,
+like the color of the text.
+
+</Hint>
+
+<Hint title="Hint 3: What if both boxes cut something off?">
+
+Then you can only see what's inside both. Take the larger `left` and `top` of the two, and the smaller `right` and `bottom`.
+
+</Hint>
+
+<Hint title="Hint 4: How do I use it when I draw?">
+
+Your loops already stop at the sides of the window. The mask is never larger than the window, so put its sides there instead. Don't
+forget to multiply them by the scale.
+
+</Hint>
+
+In the real GPUI, a long text continues on the next line, unless you add `.whitespace_nowrap()`. Your framework always draws a text
+on one line.
+
+## How it's tested
+
+The tester puts a very long title between two boxes. Both have to keep their size, and no letter may be outside of the title. Then
+it puts a box in a box in a box, where two of them cut something off.

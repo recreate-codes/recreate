@@ -1,0 +1,52 @@
+---
+title: Stop at both ends
+order: 30
+module: A list of tasks
+difficulty: easy
+slug: stop-at-both-ends
+---
+
+Turn the wheel for a while. The last task goes by, and then there's nothing left but blue. Turn it back up, and the first task
+goes down and out of the window. The list doesn't know where it ends.
+
+It should stop when the first task is at the top, and when the last one is at the bottom.
+
+## The app
+
+Nothing changes.
+
+## What to do
+
+You can scroll as far as something is cut off, and no further. That's the height of everything in the box, minus the height of the
+box itself. If everything fits, it's zero.
+
+So before you use the position, bring it back between those two ends. Also change the one that you remember. If you don't,
+it still counts further when the list has stopped, and then the user has to turn the wheel all the way back before anything moves.
+
+<Hint title="Hint 1: How high is everything in the box?">
+
+The rows are one below the other, so everything ends where the last one ends: its `location.y` plus its `size.height`. taffy counts
+from the corner of the box around it, and that's just what you need here.
+
+</Hint>
+
+<Hint title="Hint 2: How do I keep a number between two others?">
+
+`scroll.clamp(0.0, end)`. It panics if `end` is below zero, so use `.max(0.0)` on it first.
+
+</Hint>
+
+<Hint title="Hint 3: Where do I do this?">
+
+Where you look for the places, because only there you know both heights. Pass the position as `&mut f32`, and you can change
+the one that you remember.
+
+If you do it when the wheel turns, you miss a case: the user scrolls to the end, and then deletes a task. Now the list is shorter,
+and it has to move without the wheel.
+
+</Hint>
+
+## How it's tested
+
+The tester turns the wheel much too far, down and up. After each, one turn back has to move the list right away. Then it removes
+the last row while the list is at its end, and tries a list where everything fits.

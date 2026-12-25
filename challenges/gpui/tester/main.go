@@ -34,6 +34,7 @@ type stage struct {
 const (
 	modCounter = "A counter on the screen"
 	modButton  = "A real button"
+	modTasks   = "A list of tasks"
 )
 
 // mouseStage is the first stage where a box looks different under the mouse: "light-it-up".
@@ -41,6 +42,9 @@ const mouseStage = 18
 
 // viewStage is the first stage with a view in a view: "use-a-view-twice".
 const viewStage = 22
+
+// listStage is the first stage with a list that scrolls: "scroll-the-list".
+const listStage = 29
 
 // Each stage's app is checks/<slug>.rs.
 var stages = []stage{
@@ -67,6 +71,14 @@ var stages = []stage{
 	{"add-a-minus-button", "Add a minus button", modButton, addAMinusButton},
 	{"use-a-view-twice", "Use a view twice", modButton, useAViewTwice},
 	{"add-them-up", "Add them up", modButton, addThemUp},
+	{"show-a-list", "Show a list", modTasks, showAList},
+	{"line-up-the-buttons", "Line up the buttons", modTasks, lineUpTheButtons},
+	{"draw-a-checkbox", "Draw a checkbox", modTasks, drawACheckbox},
+	{"cross-it-out", "Cross it out", modTasks, crossItOut},
+	{"cut-off-the-rest", "Cut off the rest", modTasks, cutOffTheRest},
+	{"scroll-the-list", "Scroll the list", modTasks, scrollTheList},
+	{"stop-at-both-ends", "Stop at both ends", modTasks, stopAtBothEnds},
+	{"click-what-you-see", "Click what you see", modTasks, clickWhatYouSee},
 }
 
 func stageNumber(name string, fallback int) int {

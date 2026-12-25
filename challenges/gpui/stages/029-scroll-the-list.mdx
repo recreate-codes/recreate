@@ -1,0 +1,86 @@
+---
+title: Scroll the list
+order: 29
+module: A list of tasks
+difficulty: medium
+slug: scroll-the-list
+---
+
+People have more than three tasks. Make 15 of them in `main`, with a loop, and put a line above the list that says how many are
+left:
+
+![The tasks run out of the window at the bottom, and the first one covers "15 left"](/gpui/toomany.png)
+
+The list is higher than the window. You can't get to the last tasks, and the first one even covers the text above it.
+
+You know how to cut off the rest. But this time, you want to see the rest too, just not all at once. So the list should
+move when you turn the mouse wheel.
+
+![The same window, scrolled down. "15 left" is still at the top, and the list starts with half a row](/gpui/scrolled.png)
+
+## The app
+
+The rows get a box of their own, so that the text above them stays where it is:
+
+```rust
+let left = self.tasks.iter().filter(|task| !task.done).count();
+div()
+    .bg(rgb(0x1f6feb))
+    .text_color(rgb(0xffffff))
+    .flex_col()
+    .p(32.0)
+    .gap(16.0)
+    .child(format!("{left} left"))
+    .child(
+        div()
+            .flex_1()
+            .flex_col()
+            .gap(16.0)
+            .overflow_y_scroll()
+            .children(tasks),
+    )
+```
+
+## What to do
+
+```rust
+pub fn overflow_y_scroll(self) -> Self;
+```
+
+1. It sets `overflow` in the style as before, but to `Overflow::Scroll`, and only for `y`. So the box cuts off what doesn't fit.
+2. Remember how far the user has scrolled down, next to the place of the mouse. Each turn of the wheel changes it, and the window
+   needs a new picture.
+3. When you look for the places of the boxes, move everything in a box that scrolls up by that much.
+
+If you turn the wheel too far, the list disappears. That's the next stage.
+
+<Hint title="Hint 1: What does winit say about the wheel?">
+
+It sends `WindowEvent::MouseWheel` with a `delta`. That's a `MouseScrollDelta`, and there are two kinds:
+
+- `LineDelta(x, y)` counts lines. Most mice send this. One line of your text is about 48 high.
+- `PixelDelta(position)` counts pixels of the screen. Touchpads send this. Turn it into the units of your app, as you
+  do with the place of the mouse.
+
+</Hint>
+
+<Hint title="Hint 2: My list moves the wrong way">
+
+`y` is above zero when the content should move down, so when the user goes back up. Subtract it.
+
+</Hint>
+
+<Hint title="Hint 3: The whole list moves, over the text above it">
+
+Then you move the box that scrolls. It has to stay in place, and so does its mask. Only the boxes in it move. When you find the
+place of a box, ask if the one *around* it scrolls.
+
+</Hint>
+
+Your framework remembers one position for the whole window, so two lists would move together. The real GPUI remembers one for
+each list. To tell them apart, it needs a name for each: there, you write `.id("tasks").overflow_y_scroll()`.
+
+## How it's tested
+
+The tester shows 30 rows between two boxes. It turns the wheel down and up over the list, and expects all rows to move together.
+They may never cover the two boxes.

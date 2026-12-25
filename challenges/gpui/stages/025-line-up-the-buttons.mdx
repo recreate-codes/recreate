@@ -1,0 +1,86 @@
+---
+title: Line up the buttons
+order: 25
+module: A list of tasks
+difficulty: easy
+slug: line-up-the-buttons
+---
+
+A task that you don't need anymore should go away. For that, each one gets a small button. You can do that already: a box with a
+text and a button in it, for each task. But look where the buttons are:
+
+![Three tasks with a "×" right behind each text, so that the buttons aren't in one line](/gpui/ragged.png)
+
+Each one sits right behind its text, and the texts are not equally long. The buttons should be in one line, at the right side.
+
+## The app
+
+```rust
+fn render(&mut self, cx: &mut Context<Self>) -> Div {
+    let tasks = self.tasks.iter().enumerate().map(|(i, task)| {
+        let remove = cx.listener(move |this, cx| {
+            this.tasks.remove(i);
+            cx.notify();
+        });
+        div()
+            .items_center()
+            .child(div().flex_1().child(task.clone()))
+            .child(button("×").on_click(remove))
+    });
+    div()
+        // as before
+        .children(tasks)
+}
+```
+
+`enumerate` counts along, so `i` is the place of the task in the list. Each listener keeps its own `i`, and that's what the `move`
+is for.
+
+The button is a function again, as in your counter:
+
+```rust
+fn button(label: &str) -> Div {
+    div()
+        .size(48.0)
+        .rounded(8.0)
+        .justify_center()
+        .items_center()
+        .hover(|style| style.bg(rgb(0x4a8af4)))
+        .child(label)
+}
+```
+
+The new part is **`flex_1`** around the text. This box takes all the space that the others in its row leave, and so it pushes the
+button to the right.
+
+![The same tasks, with the "×" buttons in one line at the right side](/gpui/buttons.png)
+
+## What to do
+
+Write `flex_1` in `app/element.rs`. taffy does the rest:
+
+```rust
+pub fn flex_1(self) -> Self;
+```
+
+If two boxes in a row have it, they share the space equally, whatever is in them.
+
+<Hint title="Hint 1: How do I tell taffy to make a box bigger?">
+
+Set `flex_grow` in its style. It says how large the box's share of the free space is. `1.0` is one share.
+
+</Hint>
+
+<Hint title="Hint 2: Two boxes with flex_1 aren't equally wide">
+
+Each one starts with the width of what's in it, and only the rest is shared. `flex_basis` says where a box starts. Set it to
+`length(0.0)`.
+
+</Hint>
+
+Delete a few tasks. When you make the window wider, the buttons stay at the right side.
+
+## How it's tested
+
+The tester shows rows with random texts, and expects the buttons in one line at the right side, also after the window changes its
+size. Then it looks at two boxes with `flex_1` that share a row.

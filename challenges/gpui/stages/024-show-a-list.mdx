@@ -1,0 +1,87 @@
+---
+title: Show a list
+order: 24
+module: A list of tasks
+difficulty: easy
+slug: show-a-list
+---
+
+Your counter is finished. In this module, you build an app that you might really use, on the same framework: a list of tasks that
+you can check, delete and scroll.
+
+![A blue window with three tasks, one below the other: "Buy milk", "Call mom" and "Water the plants"](/gpui/list.png)
+
+## The app
+
+Leave the counter as it is, and make a new file for the new app, `examples/todo.rs`. Cargo finds every app in that folder by
+itself:
+
+```bash
+cargo run --example todo
+```
+
+`cargo run` alone still starts the counter.
+
+```rust
+use gpui::{App, Application, Context, Div, Render, div, rgb};
+
+struct TodoList {
+    tasks: Vec<String>,
+}
+
+fn main() {
+    Application::new().run(|cx: &mut App| {
+        let tasks = ["Buy milk", "Call mom", "Water the plants"];
+        let list = cx.new(TodoList { tasks: tasks.map(String::from).to_vec() });
+        cx.open_window(list);
+    });
+}
+```
+
+Now for `render`. `child` takes one box or text at a time, and a list can have any number of them. You could write a loop:
+
+```rust
+let mut page = div().bg(rgb(0x1f6feb)).text_color(rgb(0xffffff)).flex_col().p(32.0).gap(16.0);
+for task in &self.tasks {
+    page = page.child(task.clone());
+}
+page
+```
+
+This works, but the box isn't one piece anymore. It would be nicer to hand over the whole list:
+
+```rust
+impl Render for TodoList {
+    fn render(&mut self, _cx: &mut Context<Self>) -> Div {
+        div()
+            .bg(rgb(0x1f6feb))
+            .text_color(rgb(0xffffff))
+            .flex_col()
+            .p(32.0)
+            .gap(16.0)
+            .children(self.tasks.clone())
+    }
+}
+```
+
+## What to do
+
+Write `children` in `app/element.rs`:
+
+```rust
+pub fn children(self, children: impl IntoIterator<Item = impl Into<Div>>) -> Self;
+```
+
+`IntoIterator` is everything that you can use in a `for` loop: a `Vec`, an array, or what `map` returns. Each thing in it can be
+whatever `child` takes.
+
+<Hint title="Hint 1: Do I have to turn each one into a Div?">
+
+`child` does that already. You only need the loop from above, in your framework.
+
+</Hint>
+
+## How it's tested
+
+The tester shows a few texts and a few boxes with `children`, and then the same with `child` for each. Both windows have to look
+the same.

@@ -1,0 +1,59 @@
+---
+title: Cross it out
+order: 27
+module: A list of tasks
+difficulty: medium
+slug: cross-it-out
+---
+
+A full square says that a task is done. On paper, you'd do something that you can see from further away: cross it out.
+
+![The first task is done: its square is full, and there's a line through "Buy milk"](/gpui/crossed.png)
+
+## The app
+
+One more line for the box around the title:
+
+```rust
+div()
+    .flex_1()
+    .when(task.done, |title| title.line_through())
+    .child(task.title.clone())
+```
+
+## What to do
+
+```rust
+pub fn line_through(self) -> Self;
+```
+
+1. `line_through` is on the box around the text, and the text is a box of its own. So it has to reach what's in the box, just like
+   the color of the text does.
+2. When you've drawn a text that's crossed out, draw a line through it, 1 wide, from its start to its end. It has the color of the
+   text.
+
+<Hint title="Hint 1: How does the text find out?">
+
+You have a function that goes through all boxes, and hands the color of the text from each box to the ones in it. Hand
+over one more value: this box has `line_through`, or the one around it does.
+
+</Hint>
+
+<Hint title="Hint 2: That function has too many arguments now">
+
+Most of them say something about the box around this one: where it is, its text color, and now this. Put them in a struct,
+`Place`, and make a list of those instead of tuples. Then you can hand over the whole `Place` of the box around.
+
+</Hint>
+
+<Hint title="Hint 3: Where does the line go?">
+
+You have the place of the text, so you know where it starts, how wide it is, and how high. The exact middle looks a bit too
+high, because small letters sit in the lower part of a line. Try 0.55 times the height.
+
+</Hint>
+
+## How it's tested
+
+The tester shows the same word twice, and crosses out one of them. It looks for a thin line through the whole word, and expects
+none in the other.

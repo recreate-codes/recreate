@@ -1,0 +1,43 @@
+---
+title: Click what you see
+order: 31
+module: A list of tasks
+difficulty: easy
+slug: click-what-you-see
+---
+
+Scroll down a little, so that the first tasks are gone. Now click on the empty space around "15 left", at the left side. With a bit
+of luck, it says "14 left".
+
+You've checked a task that you can't see. If you click at the right side instead, you delete one! The rows above the list are cut
+off, but they're still in their places, under the text. And a click only asks for the place of a box.
+
+## The app
+
+Nothing changes.
+
+## What to do
+
+Each box has a mask already: the part of the window where you can see it. So far, only the drawing uses it. **A click counts only
+if it's on the box, and inside its mask.** The same goes for `hover` and `active`.
+
+<Hint title="Hint 1: Where do I put that?">
+
+Clicks, `hover` and `active` all ask the same function, `contains`. If it knows the mask, all three are right. So
+give it the whole `Place` of the box, and not only the `Layout`.
+
+</Hint>
+
+Scroll, and click on "15 left" again. Nothing happens. Then click on a task that's half cut off: the half that you see still works.
+
+## How it's tested
+
+The tester scrolls down and clicks above and below the list, everywhere that a hidden row could be. No listener may be called. Then
+it clicks on the rows, and expects the right one each time.
+
+## What you have now
+
+A list of tasks that you can check, delete and scroll, on a framework that you wrote yourself. It draws only what fits, and
+a click always gets what the user sees. Most apps are lists like this one, whether they show mails, files or songs.
+
+But the tasks are the same each time you start it, because there's no way to type a new one. That's what comes next.

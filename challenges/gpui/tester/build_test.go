@@ -45,8 +45,11 @@ func firstStage(name string) int {
 			return i + 1
 		}
 	}
-	if name == "counters.rs" {
+	switch name {
+	case "counters.rs":
 		return viewStage
+	case "list.rs":
+		return listStage
 	}
 	return 1
 }

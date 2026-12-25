@@ -1,0 +1,91 @@
+---
+title: Draw a checkbox
+order: 26
+module: A list of tasks
+difficulty: medium
+slug: draw-a-checkbox
+---
+
+You can delete a task, but usually you want to check it, and see what you've done. That takes a checkbox: a small square that's
+empty, or full.
+
+Full is easy, because it's a box with a color. But how do you show an empty one? Without a color, there's nothing to see. It needs
+a **line around it**.
+
+![Three tasks, each with a small square before it. The first square is full, and the others are only an outline](/gpui/checkbox.png)
+
+## The app
+
+A task is more than a text now:
+
+```rust
+struct Task {
+    title: String,
+    done: bool,
+}
+```
+
+Change `tasks` to a `Vec<Task>`, and make the tasks in `main` with `done: false`. Then put a checkbox at the start of each row, and
+a `.gap(16.0)` on the row:
+
+```rust
+let toggle = cx.listener(move |this, cx| {
+    this.tasks[i].done = !this.tasks[i].done;
+    cx.notify();
+});
+let checkbox = div()
+    .size(28.0)
+    .rounded(6.0)
+    .border_1()
+    .border_color(rgb(0xffffff))
+    .when(task.done, |checkbox| checkbox.bg(rgb(0xffffff)))
+    .on_click(toggle);
+```
+
+- **`border_1`** draws a line around the box, 1 wide, and **`border_color`** says in which color.
+- **`when`** changes the box only if something is true. An `if` would do the same, but you'd have to cut the chain of calls in two.
+
+## What to do
+
+1. Write the three methods in `app/element.rs`:
+
+   ```rust
+   pub fn border_1(self) -> Self;
+   pub fn border_color(self, color: Rgba) -> Self;
+   pub fn when(self, condition: bool, then: impl FnOnce(Self) -> Self) -> Self;
+   ```
+
+2. Tell taffy about the line too, so that it leaves space for it. What's in the box then starts next to the line, and not on it.
+3. Draw the line when you draw the background. It follows the round corners.
+
+<Hint title="Hint 1: Where does taffy want to know about the line?">
+
+A style has a field `border`, which works like `padding`. When you draw, the `Layout` of the box has it too: `place.border.left`.
+
+</Hint>
+
+<Hint title="Hint 2: How do I know which pixels are on the line?">
+
+Think of two boxes: the whole one, and a smaller one inside the line. A pixel is on the line if it's in the big box, but not in the
+small one. You have a function that says how much of a pixel is in a box, `rounded`. Call it twice, and subtract.
+
+</Hint>
+
+<Hint title="Hint 3: What do I pass for the small box?">
+
+It starts one line further in. So each distance is smaller by the width of the line, and the radius is too.
+
+On the line, a distance is now below zero. `rounded` has to return `0.0` for that.
+
+</Hint>
+
+<Hint title="Hint 4: On my screen, the line is very thin">
+
+If your screen has a scale of 2, a line of 1 is 2 pixels wide. Multiply it by the scale, as you did with the radius.
+
+</Hint>
+
+## How it's tested
+
+The tester looks at the line on all four sides and in a corner, with and without a background. Then it puts a box inside another
+one with a line, and expects both to be there completely.
