@@ -48,7 +48,7 @@ pub fn open(view: impl Render + 'static) { //@real
     }); //@real
 } //@real
 
-/// Starts an app that opens a window with the view that `build` makes.
+// Starts an app that opens a window with the view that `build` makes.
 pub fn open_with<V: Render + 'static>(build: impl FnOnce(&mut App) -> Entity<V> + 'static) { //@22+
     Application::new().run(|cx: &mut App| { //@22+
         let view = build(cx); //@22+
