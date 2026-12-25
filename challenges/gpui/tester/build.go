@@ -163,6 +163,11 @@ gpui = %s
 # As in the learner's project, so that compiled crates can be used again.
 [profile.dev]
 opt-level = 1
+
+# Nobody debugs these apps, and all of them together need a lot of memory.
+[profile.dev.package.gpui-checks]
+debug = false
+incremental = false
 `, gpui, platform)
 
 	var program strings.Builder
