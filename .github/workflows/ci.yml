@@ -27,6 +27,8 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
         working-directory: site
+      - run: npm run test:scripts
+        working-directory: site
       # Accounts, billing with a fake Stripe, editorials and submissions, against a local Worker.
       - run: npm run test:local
         working-directory: site

@@ -72,8 +72,10 @@ function diffRows(a, b) {
     patch = e.stdout;
   }
   const rows = patch.trimEnd().split("\n");
+  const start = rows.findIndex((l) => l.startsWith("@@"));
+  if (start < 0) return ""; // the same text
   return rows
-    .slice(rows.findIndex((l) => l.startsWith("@@")) + 1)
+    .slice(start + 1)
     .map((l) => l[0] ?? " ")
     .filter((c) => c !== "\\")
     .join("");
