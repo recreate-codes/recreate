@@ -1,0 +1,59 @@
+---
+title: Add them up
+order: 23
+module: Two counters and a total
+difficulty: easy
+slug: add-them-up
+---
+
+Two counters next to each other are still two separate things. The view around them has both, so it should be able to say what they
+add up to.
+
+![The same window, with "Total: 7" below the two counters](/gpui/total.png)
+
+## The app
+
+Put the counters in a box of their own, and the total below it:
+
+```rust
+let total = self.left.read().count + self.right.read().count;
+div()
+    .bg(rgb(0x1f6feb))
+    .text_color(rgb(0xffffff))
+    .flex_col()
+    .justify_center()
+    .items_center()
+    .gap(32.0)
+    .child(
+        div()
+            .gap(64.0)
+            .child(self.left.clone())
+            .child(self.right.clone()),
+    )
+    .child(div().gap(32.0).child(format!("Total: {total}")))
+```
+
+The last line has a box around the text, because more texts will come next to it.
+
+## What to do
+
+So far, there's one way to get to the value in an `Entity`: `update`, which lends it to a closure that may change it. Here, you
+only want to look. Write `read` in `app/entity.rs`:
+
+```rust
+pub fn read(&self) -> Ref<'_, T>;
+```
+
+`Ref` is from `std::cell`. You can use it like a `&T`, so `.count` works on it.
+
+<Hint title="Hint 1: Where do I get a Ref from?">
+
+`update` calls `borrow_mut()` on the `RefCell`. It has a method for only looking, too.
+
+</Hint>
+
+Notice what you didn't write: nobody tells the total to change. It's added up again for each picture, so it's always right.
+
+## How it's tested
+
+The tester clicks both counters, and compares the total each time.

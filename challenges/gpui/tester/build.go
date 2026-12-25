@@ -167,6 +167,9 @@ opt-level = 1
 
 	var program strings.Builder
 	program.WriteString("mod support;\n")
+	if upTo >= viewStage {
+		program.WriteString("mod counters;\n")
+	}
 	for n := from; n <= upTo; n++ {
 		fmt.Fprintf(&program, "#[path = \"%s.rs\"]\nmod stage_%d;\n", stages[n-1].Slug, n)
 	}

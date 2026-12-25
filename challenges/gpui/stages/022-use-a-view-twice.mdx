@@ -1,0 +1,87 @@
+---
+title: Use a view twice
+order: 22
+module: Two counters and a total
+difficulty: easy
+slug: use-a-view-twice
+---
+
+Your app has one counter. For two of them, you could write everything twice: two counts, four buttons, four listeners. But you have
+a whole counter already, with its number and its buttons. Why not show it twice?
+
+![A blue window with two counters side by side, at 3 and 4, each with a "-" and a "+" button](/gpui/views.png)
+
+## The app
+
+A counter is only a part of the window now. In its `render`, take out `bg`, `text_color` and `justify_center`, and show only the
+number:
+
+```rust
+div()
+    .flex_col()
+    .gap(16.0)
+    .items_center()
+    .child(self.count.to_string())
+    // the two buttons, as before
+```
+
+Then write a second view, which has two counters:
+
+```rust
+struct Total {
+    left: Entity<Counter>,
+    right: Entity<Counter>,
+}
+
+impl Render for Total {
+    fn render(&mut self, _cx: &mut Context<Self>) -> Div {
+        div()
+            .bg(rgb(0x1f6feb))
+            .text_color(rgb(0xffffff))
+            .justify_center()
+            .items_center()
+            .gap(64.0)
+            .child(self.left.clone())
+            .child(self.right.clone())
+    }
+}
+```
+
+In `main`, make all three, and open the window with the big one:
+
+```rust
+let left = cx.new(Counter { count: 0 });
+let right = cx.new(Counter { count: 0 });
+let total = cx.new(Total { left, right });
+cx.open_window(total);
+```
+
+It's called `Total` because it will show one soon.
+
+## What to do
+
+`child` takes everything that can turn into a `Div`: a box, a `String`, a `&str`. Add a view to that list, in `app/element.rs`:
+
+```rust
+impl<V: Render> From<Entity<V>> for Div {
+    fn from(view: Entity<V>) -> Self;
+}
+```
+
+That's all. The box of a view has places, colors and listeners like any other box, and your framework knows what to do with those.
+
+<Hint title="Hint 1: How do I get a box from a view?">
+
+You do it each time you draw: you lend the view to a closure with `update`, and call `render` in it. Do the same here.
+
+</Hint>
+
+Click both counters. Each has its own number, because each is its own `Entity`.
+
+## How it's tested
+
+The tester shows two counters with random numbers and clicks both. Only the one that was clicked may change.
+
+<Callout>Did you start this project before this module was out? Then it doesn't have the tests for it. Make a new one with
+`recreate init gpui`. Copy `app`, `counter` and `recreate.toml` from your old project into it, and run `recreate test`
+there.</Callout>

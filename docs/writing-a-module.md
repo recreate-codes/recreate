@@ -9,7 +9,7 @@ decides the order of the stages, not how the real system is designed inside.
 ## Choose what uses the learner's code
 
 Something has to use it from the first stage on, and show what works and what's still missing. The best choice is what people use
-with the real system. Keep it for the whole challenge:
+with the real system. Switch to a new one when the old one has no real need for what comes next, and keep the learner's code:
 
 | Challenge | What uses the learner's code | A first result |
 | --- | --- | --- |

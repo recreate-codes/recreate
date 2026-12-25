@@ -1,0 +1,66 @@
+---
+title: Remember the highest
+order: 25
+module: Two counters and a total
+difficulty: medium
+slug: remember-the-highest
+---
+
+Click "+" five times and "-" three times. The total is 2, but it was 5. Let's keep the record.
+
+![The same window, with "Highest: 8" between the total and the clicks](/gpui/highest.png)
+
+## The app
+
+Give `Total` a field `highest: i32`, and move the total to a method, because you need it twice now:
+
+```rust
+impl Total {
+    fn total(&self) -> i32 {
+        self.left.read().count + self.right.read().count
+    }
+}
+```
+
+You're called for each change already, so one more line in the observer is enough:
+
+```rust
+cx.observe(counter, |this, cx| {
+    this.clicks += 1;
+    this.highest = this.highest.max(this.total());
+    cx.notify();
+});
+```
+
+Show it next to the total, and click.
+
+```text
+RefCell already mutably borrowed
+```
+
+## What went wrong
+
+Follow the click. The counter is lent to its listener, which may change it. The listener calls `cx.notify()`, and that calls the
+observer right away. The observer wants to read the counter, but **the listener still has it**.
+
+And it's good that Rust stops you. The listener isn't done yet, so the observer might read a counter that's only half changed.
+
+## What to do
+
+`notify` shouldn't call anyone. It should only remember that somebody has to be called, and `update` does it when the closure is
+done:
+
+1. Give `Context` a field `notified: bool`, and set it in `notify`.
+2. In `update`, call the observers after the closure, if it's set.
+
+<Hint title="Hint 1: It still says that it's borrowed">
+
+The value has to be back before you call the observers. In `f(&mut self.value.borrow_mut(), &mut cx)`, it's lent until the end of
+that statement. So give it a line of its own, and keep what it returns: `let result = f(..);`.
+
+</Hint>
+
+## How it's tested
+
+The tester clicks until the total goes up, down and up again, and compares the highest one. Its counters call `notify` *before*
+they change their number. The observer has to see the new one anyway.

@@ -11,8 +11,9 @@ use std::str::FromStr;
 
 use gpui::{App, Application}; //@1-2
 use gpui::{App, Application, Rgba}; //@3-3
-use gpui::{App, Application, Render}; //@4+
-use gpui::{App, InteractiveElement, Render, Stateful, Styled, WindowOptions, prelude::*}; //@real
+use gpui::{App, Application, Render}; //@4-21
+use gpui::{App, Application, Entity, Render}; //@22+
+use gpui::{App, Entity, InteractiveElement, Render, Stateful, Styled, WindowOptions, prelude::*}; //@real
 
 /// Starts every line that a test app prints itself. Other lines come from the
 /// learner's code.
@@ -45,6 +46,27 @@ pub fn open(view: impl Render + 'static) { //@real
         cx.open_window(WindowOptions::default(), |_window, cx| cx.new(|_cx| view)) //@real
             .detach_and_log_err(cx); //@real
     }); //@real
+} //@real
+
+/// Starts an app that opens a window with the view that `build` makes.
+pub fn open_with<V: Render + 'static>(build: impl FnOnce(&mut App) -> Entity<V> + 'static) { //@22+
+    Application::new().run(|cx: &mut App| { //@22+
+        let view = build(cx); //@22+
+        cx.open_window(view); //@22+
+    }); //@22+
+} //@22+
+pub fn open_with<V: Render + 'static>(build: impl FnOnce(&mut App) -> Entity<V> + 'static) { //@real
+    gpui_platform::application().run(|cx: &mut App| { //@real
+        cx.open_window(WindowOptions::default(), |_window, cx| build(cx)) //@real
+            .detach_and_log_err(cx); //@real
+    }); //@real
+} //@real
+
+pub fn create<T: 'static>(cx: &mut App, value: T) -> Entity<T> { //@22+
+    cx.new(value) //@22+
+} //@22+
+pub fn create<T: 'static>(cx: &mut App, value: T) -> Entity<T> { //@real
+    cx.new(|_cx| value) //@real
 } //@real
 
 // The box that fills the window. Real GPUI needs a few more words for what

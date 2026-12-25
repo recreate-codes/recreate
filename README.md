@@ -33,7 +33,7 @@ recreate test
 | Challenge | What you build | Languages | Stages |
 | --- | --- | --- | --- |
 | [Redis](https://recreate.codes/kv/) (`kv`) | An in-memory data store, from a bare socket to streams, transactions, persistence and replication | Python, Go, Node.js | 124 |
-| [GPUI](https://recreate.codes/gpui/) (`gpui`) | The UI framework behind the Zed editor, starting with a counter you can click | Rust | 21, more in progress |
+| [GPUI](https://recreate.codes/gpui/) (`gpui`) | The UI framework behind the Zed editor, starting with a counter you can click | Rust | 28, more in progress |
 
 ## How it works
 

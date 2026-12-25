@@ -1,0 +1,83 @@
+---
+title: Count every click
+order: 24
+module: Two counters and a total
+difficulty: medium
+slug: count-every-click
+---
+
+How often did you click? The two counters don't know: three clicks on "+" and one on "-" is 2, and so are two clicks on "+".
+
+![The same window, with "Clicks: 9" next to the total](/gpui/clicks.png)
+
+## Try it the easy way
+
+Give `Total` a field `clicks: usize`. Then add 1 to it where you see each change, in `render`:
+
+```rust
+self.clicks += 1;
+```
+
+Show it with `.child(format!("Clicks: {}", self.clicks))` next to the total, and start the app. Now move the mouse.
+
+The number races up, and you haven't clicked once. Your framework calls `render` whenever it needs a picture, and nobody promised
+how often that is. So `render` should only say what to show. Take that line out again.
+
+## The app
+
+What you need is a call each time a counter changes. A counter already says when that happens: it calls `cx.notify()`. So let
+`Total` watch both of them, in `main`:
+
+```rust
+let total = cx.new(Total {
+    left: left.clone(),
+    right: right.clone(),
+    clicks: 0,
+});
+total.update(|_, cx| {
+    for counter in [&left, &right] {
+        cx.observe(counter, |this, cx| {
+            this.clicks += 1;
+            cx.notify();
+        });
+    }
+});
+```
+
+`this` is the `Total`. A function that's called when something changes is an **observer**.
+
+## What to do
+
+1. In `app/entity.rs`, give `Entity` a list of observers. All clones share it, as they share the value:
+
+   ```rust
+   observers: Rc<RefCell<Vec<Rc<dyn Fn()>>>>,
+   ```
+
+2. Write `observe` for `Context`. It adds a closure to the list of the **other** entity:
+
+   ```rust
+   pub fn observe<S>(&self, other: &Entity<S>, f: impl Fn(&mut T, &mut Context<T>) + 'static);
+   ```
+
+3. In `notify`, call every observer of the entity.
+
+<Hint title="Hint 1: The list wants a Fn(), but f takes two arguments">
+
+You've had this before, in `listener`. Make a closure that has a clone of your own entity in it, and calls `update` on that.
+
+</Hint>
+
+<Hint title="Hint 2: What does this long type say?">
+
+From the inside out: `dyn Fn()` is any closure without arguments. `Rc` lets you keep it and share it. `Vec` is the list, `RefCell`
+lets you add to it later, and the `Rc` around it all is for the clones of the entity.
+
+To make an empty one, `Rc::default()` is enough.
+
+</Hint>
+
+## How it's tested
+
+The tester clicks both counters, and moves the mouse without a click. It also has two observers for one counter, and a counter that
+doesn't always call `notify`.
