@@ -35,6 +35,7 @@ const (
 	modCounter = "A counter on the screen"
 	modButton  = "A real button"
 	modTasks   = "A list of tasks"
+	modLooks   = "Make it look good"
 )
 
 // mouseStage is the first stage where a box looks different under the mouse: "light-it-up".
@@ -79,6 +80,16 @@ var stages = []stage{
 	{"scroll-the-list", "Scroll the list", modTasks, scrollTheList},
 	{"stop-at-both-ends", "Stop at both ends", modTasks, stopAtBothEnds},
 	{"click-what-you-see", "Click what you see", modTasks, clickWhatYouSee},
+
+	{"make-a-title", "Make a title", modLooks, makeATitle},
+	{"make-it-bold", "Make it bold", modLooks, makeItBold},
+	{"give-it-air", "Give it air", modLooks, giveItAir},
+	{"keep-it-narrow", "Keep it narrow", modLooks, keepItNarrow},
+	{"lift-the-cards", "Lift the cards", modLooks, liftTheCards},
+	{"fade-whats-done", "Fade what's done", modLooks, fadeWhatsDone},
+	{"shorten-long-tasks", "Shorten long tasks", modLooks, shortenLongTasks},
+	{"hide-the-buttons", "Hide the buttons", modLooks, hideTheButtons},
+	{"switch-to-dark", "Switch to dark", modLooks, switchToDark},
 }
 
 func stageNumber(name string, fallback int) int {

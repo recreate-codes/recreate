@@ -97,12 +97,15 @@ check-real-gpui stage="": (_tester "gpui")
     RUN apt-get update && apt-get install -y --no-install-recommends git build-essential pkg-config \
         libfontconfig-dev libwayland-dev libx11-xcb-dev libxkbcommon-dev libxkbcommon-x11-dev \
         xvfb mesa-vulkan-drivers
+    # There's no cursor theme here, so GPUI has to use the cursors of the X server.
+    RUN echo 'Xcursor.theme: core' > /root/.Xdefaults
     EOF
     # The volumes keep downloads and compiled dependencies between runs.
     docker run --rm \
       -e RECREATE_REAL_GPUI="${GPUI_REV:-c267f389bcaee615f712d2dfcd9c6154471852d7}" \
       -e RECREATE_ONLY={{ quote(stage) }} -e CARGO_TARGET_DIR=/cache/target \
       -v recreate-gpui-cache:/cache -v recreate-gpui-cargo:/usr/local/cargo/registry \
+      -v "$PWD/challenges/gpui/templates/rust/fonts:/usr/share/fonts/plex:ro" \
       -v "$PWD/.real/gpui:/tester" recreate-real-gpui /tester
 
 # Build one tester for the machine Docker runs on.

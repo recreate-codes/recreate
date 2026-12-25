@@ -1,0 +1,68 @@
+---
+title: Shorten long tasks
+order: 38
+module: Make it look good
+difficulty: medium
+slug: shorten-long-tasks
+---
+
+A long task ends where its box ends, even if that's in the middle of a letter:
+
+![A long task that stops in the middle of a word, right before its button](/gpui/cutoff.png)
+
+It looks like a mistake. And if the cut is between two words, it's worse: you can't tell that there's more.
+
+![The same task, which ends in "…"](/gpui/dots.png)
+
+## The app
+
+In the box around the title, use `truncate` in place of `overflow_hidden`:
+
+```rust
+div()
+    .flex_1()
+    .truncate()
+    .when(task.done, |title| title.line_through())
+    .child(task.title.clone())
+```
+
+## What to do
+
+```rust
+pub fn truncate(self) -> Self;
+```
+
+It cuts off what doesn't fit, like `overflow_hidden`. On top of that, if the box has a text in it that's too long, the text ends in
+"…". A text that fits stays as it is.
+
+cosmic-text can put in the "…" for you. You only have to say how much space there is.
+
+<Hint title="Hint 1: How do I ask cosmic-text for it?">
+
+You need three calls on the `Buffer`, and then `shape_until_scroll` again:
+
+- `set_wrap(Wrap::None)` keeps the text on one line.
+- `set_ellipsize` puts in the "…". You want it at the `End`, and the limit is one of `Lines(1)`.
+- `set_size(Some(width), None)` says how wide it may be.
+
+</Hint>
+
+<Hint title="Hint 2: How wide may it be?">
+
+As wide as the box of the text itself. When there isn't enough space around it, taffy makes that box narrower than its text. So
+far, you never noticed, because you draw the whole text and only cut it off later.
+
+</Hint>
+
+<Hint title="Hint 3: Now short texts end in “…”, too">
+
+taffy rounds the width to whole pixels, so there may be a bit less space than the text needs. Give cosmic-text one more pixel.
+
+</Hint>
+
+In the real GPUI, a long text without `truncate` continues on the next line. Yours always stays on one.
+
+## How it's tested
+
+The tester shows a very long title and looks for three dots at its end, in windows of different sizes. Then it shows a short one,
+with and without `truncate`, and expects no difference.

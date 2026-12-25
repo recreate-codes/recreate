@@ -1,0 +1,84 @@
+---
+title: Give it air
+order: 34
+module: Make it look good
+difficulty: easy
+slug: give-it-air
+---
+
+White on blue was fine for a counter. For a list, let's try something calmer: a light gray page, and each task on a white card of
+its own. Your framework can do all of that already.
+
+![A light gray window with white cards. The cards are so high that the fourth task doesn't fit](/gpui/high.png)
+
+But the cards are too high. `.p(16.0)` leaves the same space on all sides. That looks right at the left and right, and it's too much
+above and below. The row is high enough with its checkbox.
+
+![The same window with lower cards, so that all four fit. "3 left" is right below the title](/gpui/air.png)
+
+## The app
+
+First the page, with its new colors:
+
+```rust
+div()
+    .bg(rgb(0xf3f4f6))
+    .text_color(rgb(0x1f2937))
+```
+
+Then the row of each task. It's a card now:
+
+```rust
+div()
+    .bg(rgb(0xffffff))
+    .rounded(8.0)
+    .px(16.0)
+    .py(8.0)
+    .items_center()
+    .gap(12.0)
+```
+
+A white checkbox on a white card is hard to see. Give it a gray border, `0x9ca3af`, and make it blue when the task is done:
+
+```rust
+.text_color(rgb(0xffffff))
+.when(task.done, |checkbox| {
+    checkbox
+        .bg(rgb(0x2563eb))
+        .border_color(rgb(0x2563eb))
+        .child("✓")
+})
+```
+
+The "×" can be gray, too, and `0xe5e7eb` is a good color for its `hover`.
+
+One more thing about space. "3 left" belongs to the title, so it should be closer to it than to the list. Put both in a box of their
+own, without a `gap`:
+
+```rust
+let header = div()
+    .flex_col()
+    .child(div().text_size(32.0).font_weight(FontWeight::BOLD).child("Tasks"))
+    .child(div().text_color(rgb(0x6b7280)).child(format!("{left} left")));
+```
+
+Things that are close to each other look like they belong together. You'll find this in every good design.
+
+## What to do
+
+```rust
+pub fn px(self, space: f32) -> Self;
+pub fn py(self, space: f32) -> Self;
+```
+
+`px` leaves space at the left and right, and `py` above and below. The names come from the x axis and the y axis.
+
+<Hint title="Hint 1: Where do I put the space?">
+
+`style.padding` has four fields: `left`, `right`, `top` and `bottom`. So far, `p` sets them all at once.
+
+</Hint>
+
+## How it's tested
+
+The tester looks at a box with both, and at one with only `px`. The second may have no space above and below.

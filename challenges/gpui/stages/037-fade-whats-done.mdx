@@ -1,0 +1,58 @@
+---
+title: Fade what's done
+order: 37
+module: Make it look good
+difficulty: medium
+slug: fade-whats-done
+---
+
+A done task still looks as important as the others. It should step back, so that you see first what's left to do.
+
+You could pick lighter colors for all its parts: the card, the title, the checkbox, the "×". But that's a lot of colors to
+choose, and you'd need them again for each new part. Instead, make the whole card a bit see-through:
+
+![The first card is done. Everything in it is pale, and it has no shadow](/gpui/faded.png)
+
+## The app
+
+```rust
+.when(!task.done, |card| card.shadow_md())
+.when(task.done, |card| card.opacity(0.5))
+```
+
+The done card loses its shadow, too. Now that you can look through the card, you'd see the shadow behind it, and the card would
+look dirty.
+
+## What to do
+
+```rust
+pub fn opacity(self, opacity: f32) -> Self;
+```
+
+1. With 1, a box looks as usual. With 0, you can't see it at all. With 0.5, every pixel is halfway between the box and what's
+   behind it.
+2. It counts for the box **and everything in it**: background, border, shadow, texts, and the line through them.
+3. If a box in it has an `opacity` too, multiply them. Half of a half is a quarter.
+
+<Hint title="Hint 1: How does it get to the boxes inside?">
+
+The same way as the color of the text: through the `Place` of the box around. Only this time, you multiply.
+
+</Hint>
+
+<Hint title="Hint 2: Where do I use it?">
+
+Everywhere you call `mix`. You tell it how much of the new color to take, so take less.
+
+</Hint>
+
+<Hint title="Hint 3: The line through the text isn't faded">
+
+You may set its pixels directly to the color of the text. Mix them, too.
+
+</Hint>
+
+## How it's tested
+
+The tester shows a faded box with two boxes and a letter in it, and one of those boxes has its own `opacity`. It checks the color
+of each.

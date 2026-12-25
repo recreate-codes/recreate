@@ -30,7 +30,7 @@ func showAList(r *run) error {
 		if p.box(color).Empty() {
 			return fmt.Errorf("expected %d boxes in %v, but no pixel has that color", boxes, color)
 		}
-		return nil
+		return drawn(p, background)
 	})
 	if err != nil {
 		return err

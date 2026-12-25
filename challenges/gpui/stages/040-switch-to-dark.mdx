@@ -1,0 +1,107 @@
+---
+title: Switch to dark
+order: 40
+module: Make it look good
+difficulty: easy
+slug: switch-to-dark
+---
+
+You've made a light app. Many people like dark ones better, above all in the evening. Let them choose:
+
+![The app in dark: a black page, dark gray cards and white text, with a "Light" button at the top right](/gpui/dark.png)
+
+## The app
+
+You don't need anything new for this. The app has six colors or so. Give them names, and write down two sets:
+
+```rust
+struct Theme {
+    page: Rgba,
+    card: Rgba,
+    text: Rgba,
+    quiet: Rgba,
+    hover: Rgba,
+}
+
+fn dark() -> Theme {
+    Theme {
+        page: rgb(0x111318),
+        card: rgb(0x20242c),
+        text: rgb(0xe5e7eb),
+        quiet: rgb(0x9ca3af),
+        hover: rgb(0x343a46),
+    }
+}
+```
+
+Write `light` with the colors you have now. Then `TodoList` gets a field `dark: bool`, and `render` starts by picking a set:
+
+```rust
+let theme = if self.dark { dark() } else { light() };
+let switch = cx.listener(|this, cx| {
+    this.dark = !this.dark;
+    cx.notify();
+});
+```
+
+Use `theme.page`, `theme.card` and so on in place of the colors. `button` needs the theme too, so give it one as an argument.
+Last, put the switch next to the title:
+
+```rust
+let label = if self.dark { "Light" } else { "Dark" };
+let title = div()
+    .flex_1()
+    .flex_col()
+    // "Tasks" and "3 left", as before
+let header = div()
+    .px(8.0)
+    .items_center()
+    .child(title)
+    .child(button(label, &theme).w(64.0).on_click(switch));
+```
+
+Click it, and the whole app changes.
+
+But look at the word "Dark" before you click. Nothing says that it's a button. On a web page, the mouse turns into a hand on
+things that you can click. Your framework can do that, too. Add this to `button`, and to the checkbox:
+
+```rust
+.cursor_pointer()
+```
+
+## What to do
+
+```rust
+pub fn cursor_pointer(self) -> Self;
+```
+
+While the mouse is on this box, it looks like a hand. Everywhere else, it looks as usual. The shape of the mouse is called the
+**cursor**, and winit calls the hand `CursorIcon::Pointer`.
+
+<Hint title="Hint 1: When do I change it?">
+
+Each time you draw, you go through all boxes and know where the mouse is. Start with `CursorIcon::Default`, and if the mouse is on a
+box with `cursor_pointer`, make it `CursorIcon::Pointer`. Then hand it to the window, with `set_cursor`.
+
+</Hint>
+
+<Hint title="Hint 2: Rust says that I can't use the window there">
+
+You're still holding the pixels, and they belong to the surface. After `present`, you're done with them.
+
+</Hint>
+
+## How it's tested
+
+The tester moves the mouse on a button, on a box in that button, on another box, and next to all of them. It asks the screen how the
+mouse looks each time.
+
+## What you have now
+
+![The finished app, with white cards on a light gray page](/gpui/light.png)
+
+This is an app that you could show to someone. And each part of it, every letter and every shadow, is drawn by code that you wrote.
+
+You also have the styles that most apps are made of. If you like, try some more: a bigger "×", other colors, or an app of your own.
+
+There's still no way to type a new task. That's what comes next.

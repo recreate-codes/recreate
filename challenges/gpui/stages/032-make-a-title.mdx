@@ -1,0 +1,67 @@
+---
+title: Make a title
+order: 32
+module: Make it look good
+difficulty: medium
+slug: make-a-title
+---
+
+Your to-do app works. But all texts have the same size, so nothing says what this window is, and the tasks look like headlines.
+
+![A blue window. "3 left" and four tasks, all in the same big letters](/gpui/onesize.png)
+
+With two sizes, it's clear at once what's important:
+
+![The same window, with "Tasks" in big letters, and everything else small](/gpui/title.png)
+
+## The app
+
+Give the window a title, and make all other texts smaller:
+
+```rust
+div()
+    .bg(rgb(0x1f6feb))
+    .text_color(rgb(0xffffff))
+    .text_size(16.0)
+    // the other styles, as before
+    .child(div().text_size(32.0).child("Tasks"))
+    .child(format!("{left} left"))
+```
+
+The checkbox can be a bit smaller now, too. And there's room in it for a real check mark, when the task is done:
+
+```rust
+.size(24.0)
+.justify_center()
+.items_center()
+.text_color(rgb(0x1f6feb))
+.when(task.done, |checkbox| checkbox.bg(rgb(0xffffff)).child("✓"))
+```
+
+## What to do
+
+```rust
+pub fn text_size(self, size: f32) -> Self;
+```
+
+1. It counts for all texts in the box, until a box in it has another size. The color of the text works the same way.
+2. Texts without any `text_size` stay at 30.
+3. Two parts of your framework need the size: the one that asks how big a text is, and the one that draws it.
+
+<Hint title="Hint 1: My text is big, but its box isn't">
+
+You tell taffy how big each text is, and that still uses 30. The function that does it goes through all boxes too, so hand the size
+from each box to the ones in it, as an argument.
+
+</Hint>
+
+<Hint title="Hint 2: Where do I start?">
+
+The window has no box around it. Start with 30 there, in both parts.
+
+</Hint>
+
+## How it's tested
+
+The tester shows a word twice, in two random sizes. One size is on the box right around the word, and the other is on a box further
+out. It measures both boxes, and the letters in them.

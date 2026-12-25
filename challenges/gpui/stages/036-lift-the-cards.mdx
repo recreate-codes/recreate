@@ -1,0 +1,86 @@
+---
+title: Lift the cards
+order: 36
+module: Make it look good
+difficulty: hard
+slug: lift-the-cards
+---
+
+The cards are white and the page is light gray, so you can hardly see where a card ends. A border around each would help, but there
+are many lines already. A shadow does it without a line: the card looks like a sheet of paper that lies on the page.
+
+![The same cards, each with a soft shadow below it](/gpui/shadow.png)
+
+## The app
+
+```rust
+div()
+    .bg(rgb(0xffffff))
+    .rounded(8.0)
+    .shadow_md()
+    // the other styles, as before
+```
+
+The list needs a change, too. It cuts off everything outside of it, and that includes the shadows at the left and right. So give it
+some space around the cards:
+
+```rust
+let list = div()
+    .flex_1()
+    .overflow_y_scroll()
+    .flex_col()
+    .child(div().flex_col().gap(8.0).p(8.0).children(tasks));
+```
+
+To keep the title in line with the cards, give the `header` a `.px(8.0)`. Then make the `gap` between the header and the list 8.
+
+## What to do
+
+```rust
+pub fn shadow_md(self) -> Self;
+```
+
+There's no light in your window, so a shadow is only a trick. **It's a black box behind the card, with a soft edge, that you can
+almost see through.** Draw it before the card:
+
+1. It's as big as the card, with the same round corners, but 4 further down. So you see more of it below the card.
+2. Its edge is soft. It doesn't go from black to nothing within one pixel, but over about 12.
+3. Even its darkest part covers only a tenth of what's behind it.
+
+The "md" stands for "medium". GPUI also has smaller and bigger ones.
+
+<Hint title="Hint 1: You have a soft edge already">
+
+It's in your round corners. There, you ask how far a pixel is inside the box, and the color goes from nothing to everything over one
+pixel. For the shadow, use the same function, and let it take 12 pixels. That can be one more argument.
+
+</Hint>
+
+<Hint title="Hint 2: The shadow ends in a hard line">
+
+Half of the soft edge is outside of the box. So go through more pixels than the box has, on each side. And your function has to work for a
+pixel outside, where the distance to the side is below zero. It may say "nothing" too early there.
+
+</Hint>
+
+<Hint title="Hint 3: How do I get from the distance to the color?">
+
+At the edge itself, the shadow is half there. So for a soft edge of 12: `(inside / 12.0 + 0.5).clamp(0.0, 1.0)`, where `inside` is how
+far the pixel is inside the box. Then take a tenth of that, and mix in black.
+
+</Hint>
+
+<Hint title="Hint 4: How far inside is a pixel?">
+
+Near a corner, it's `radius - (radius - x).hypot(radius - y)`, if `x` and `y` are the distances to the nearest sides. Everywhere else,
+it's the smaller one of `x` and `y`. Both also work outside of the box.
+
+</Hint>
+
+GPUI draws two shadows on top of each other for `shadow_md`, a wide one and a smaller one. That looks a bit more real, and you can
+try it once yours works.
+
+## How it's tested
+
+The tester shows two boxes, and only one has a shadow. The shadow should be lighter the further away it is, and darker below the
+box than above it. There may be none 25 pixels away.

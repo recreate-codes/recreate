@@ -1,0 +1,72 @@
+---
+title: Hide the buttons
+order: 39
+module: Make it look good
+difficulty: hard
+slug: hide-the-buttons
+---
+
+Each task has a "×", and you almost never need one. But they're all there, all the time, one below the other.
+
+You only need a "×" when your mouse is on its task. So only show it then:
+
+![Four tasks, and only the second one has a "×", because the mouse is on it](/gpui/onlyone.png)
+
+`hover` can't do that. It changes a box while the mouse is on *that* box, and here, the "×" has to change while the mouse is on the
+card around it.
+
+## The app
+
+The card gets a name, and the "×" says what changes while the mouse is on the box with that name:
+
+```rust
+div()
+    .group("task")
+    // the other styles, as before
+    .child(
+        button("×")
+            .opacity(0.0)
+            .group_hover("task", |style| style.opacity(1.0))
+            .on_click(remove),
+    )
+```
+
+All cards have the same name. That's fine: each "×" only looks at the card that it's in.
+
+## What to do
+
+```rust
+pub fn group(self, name: &str) -> Self;
+pub fn group_hover(self, group: &str, style: impl FnOnce(Div) -> Div) -> Self;
+```
+
+1. `group` starts a group with that name. All boxes in this box are part of it.
+2. `group_hover` changes a box while the mouse is anywhere on the group around it. For now, it only has to change the `opacity`.
+
+<Hint title="Hint 1: When do I know if the mouse is on the group?">
+
+You go through all boxes, from the outside in, and hand on what counts for the boxes inside. So when you get to the "×", you've
+already been at the card. Remember there if the mouse is on it. That function doesn't know where the mouse is yet, so tell it.
+
+</Hint>
+
+<Hint title="Hint 2: What do I hand on?">
+
+The name of the group, but only if the mouse is on it. An `Option<&'a str>` in `Place` is enough: a box with a `group` changes it if
+the mouse is there, and all others take it from the box around. Then the "×" compares its own name with it.
+
+</Hint>
+
+<Hint title="Hint 3: The button shows up, but the “×” in it doesn't">
+
+The "×" is a text in the button, and it gets its opacity from the button. So change the opacity of the button before you go on to
+the boxes in it, and not when you draw.
+
+</Hint>
+
+In the real GPUI, `group_hover` can change every style, as `hover` can.
+
+## How it's tested
+
+The tester shows two boxes with the same group name, and moves the mouse from one to the other. Only the box under the mouse
+may show its button.

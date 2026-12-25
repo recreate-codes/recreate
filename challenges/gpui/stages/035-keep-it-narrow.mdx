@@ -1,0 +1,64 @@
+---
+title: Keep it narrow
+order: 35
+module: Make it look good
+difficulty: easy
+slug: keep-it-narrow
+---
+
+Make the window wide. The cards grow with it, and each "×" ends up far away from its task. Which one belongs to "Call mom"?
+
+![A wide window. The cards go from one side to the other, with a lot of empty space between each task and its button](/gpui/wide.png)
+
+A list doesn't get better when it's wider. So it should stop growing at some point, and stay in the middle:
+
+![The same wide window. The cards are in a narrow column in the middle](/gpui/narrow.png)
+
+## The app
+
+Everything goes into a column. The page only puts it in the middle:
+
+```rust
+let list = div()
+    .flex_1()
+    .flex_col()
+    .gap(8.0)
+    .overflow_y_scroll()
+    .children(tasks);
+div()
+    .bg(rgb(0xf3f4f6))
+    .text_color(rgb(0x1f2937))
+    .text_size(16.0)
+    .p(32.0)
+    .justify_center()
+    .child(
+        div()
+            .flex_1()
+            .max_w(560.0)
+            .flex_col()
+            .gap(16.0)
+            .child(header)
+            .child(list),
+    )
+```
+
+The column has `flex_1`, so it takes all the space it can get. With `w(560.0)` instead, it wouldn't fit in a small window.
+
+## What to do
+
+```rust
+pub fn max_w(self, width: f32) -> Self;
+```
+
+The box never gets wider than this. It can still be narrower, if there isn't enough space.
+
+<Hint title="Hint 1: taffy knows how">
+
+The style has a `max_size` next to `size`. You only need its `width`.
+
+</Hint>
+
+## How it's tested
+
+The tester makes the window wide, and then narrow. In the wide one, the box should have its largest width, and be in the middle. In
+the narrow one, it should fill the space.

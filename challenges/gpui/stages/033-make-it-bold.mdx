@@ -1,0 +1,63 @@
+---
+title: Make it bold
+order: 33
+module: Make it look good
+difficulty: medium
+slug: make-it-bold
+---
+
+The title is big, but its lines are as thin as in all other texts. It should be bold.
+
+![The same window, with "Tasks" in thick letters](/gpui/bold.png)
+
+You can't just draw the letters thicker. A bold font has other shapes, and someone drew each of them. So your framework needs a
+second font file.
+
+New projects have it already. If your `fonts` folder only has `IBMPlexSans-Regular.ttf`, run this in your project:
+
+```sh
+curl -o fonts/IBMPlexSans-Bold.ttf https://raw.githubusercontent.com/IBM/plex/master/packages/plex-sans/fonts/complete/ttf/IBMPlexSans-Bold.ttf
+```
+
+## The app
+
+```rust
+div()
+    .text_size(32.0)
+    .font_weight(FontWeight::BOLD)
+    .child("Tasks")
+```
+
+## What to do
+
+How thick letters are is called their **weight**. It's a number: 400 is normal, and 700 is bold. cosmic-text has a type for it,
+`Weight`. GPUI calls it `FontWeight`, and you can give it that name in `app/lib.rs`:
+
+```rust
+pub use cosmic_text::Weight as FontWeight;
+```
+
+1. Load the second font, right after the first.
+2. Write `font_weight`. It counts for all texts in the box, just like `text_size`:
+
+```rust
+pub fn font_weight(self, weight: FontWeight) -> Self;
+```
+
+<Hint title="Hint 1: Which of the two fonts does cosmic-text use?">
+
+You give it an `Attrs` with each text, and so far that's `Attrs::new()`. It has a method `weight`. cosmic-text then looks for the
+font that fits best.
+
+</Hint>
+
+<Hint title="Hint 2: The end of my title is cut off, or too close to the next box">
+
+Bold letters are wider. So you need the weight in both places again: when you ask for the size of a text, and when you draw it.
+
+</Hint>
+
+## How it's tested
+
+The tester shows the same words twice, and only one of them bold. It expects thicker letters there, and that both texts fit
+in their boxes.
